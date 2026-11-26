@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Carrito — YOYO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=20261125">
+</head>
+<body>
+<div id="hdr"></div>
+<div class="page"><h1>Carrito</h1>
+  <div class="two"><div id="lines"></div><aside class="sum" id="sum"></aside></div></div>
+<div id="ftr"></div>
+<script src="common.js?v=20261125"></script>
+<script>
+(async () => {
+  const { $, clp, Cart, loadShop, lineHtml } = Y;
+  let shop; try { shop = await loadShop(); } catch { $('#lines').innerHTML = '<p class="empty">No se pudo cargar el carrito.</p>'; return; }
+  function draw() {
+    const cart = Cart.get().filter((l) => shop.products.some((p) => p.id === l.id));
+    if (!cart.length) {
+      $('#lines').innerHTML = '<div class="empty"><b>Tu carrito está vacío</b>Agrega una polera para comenzar.</div>';
+      $('#sum').innerHTML = '<a class="btn block" href="/">Volver al producto</a>'; return;
+    }
+    $('#lines').innerHTML = cart.map((l, i) => lineHtml(shop, l, i)).join('');
+    const sub = cart.reduce((s, l) => s + shop.products.find((p) => p.id === l.id).price * l.qty, 0);
+    const left = Y.FREE_OVER - sub;
+    $('#sum').innerHTML = `<h2>Resumen</h2><div class="row-s"><span>Subtotal</span><span>${clp(sub)}</span></div>
+      <div class="row-s"><span>Envío</span><span>${left <= 0 ? 'Gratis' : 'Se calcula en el pago'}</span></div><hr>
+      <div class="row-s big"><span>Total</span><span>${clp(sub)}</span></div>
+      ${left > 0 ? `<p class="hint warn" style="margin-top:10px">Te faltan ${clp(left)} para envío gratis</p>` : ''}
+      <a class="btn block" href="/checkout.html" style="margin-top:14px">Ir a pagar</a>
+      <div class="secure">🔒 Pago seguro con Mercado Pago</div>`;
+  }
+  $('#lines').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act]'); if (!b) return; const i = +b.dataset.i; const l = Cart.get()[i]; if (!l) return;
+    if (b.dataset.act === 'inc') Cart.setQty(i, l.qty + 1); else if (b.dataset.act === 'dec') Cart.setQty(i, l.qty - 1); else Cart.remove(i);
+  });
+  document.addEventListener('cart:change', draw);
+  draw();
+})();
+</script>
+</body>
+</html>

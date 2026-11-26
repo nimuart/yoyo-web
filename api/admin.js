@@ -1,0 +1,111 @@
+// Panel de administración (un solo endpoint). Requiere header x-admin-token = ADMIN_TOKEN.
+// Si ADMIN_TOKEN no está configurado, el acceso se DENIEGA (fail-closed).
+const crypto = require('crypto');
+const store = require('../lib/store');
+const shop = require('../lib/shop');
+const email = require('../lib/email');
+const { STATUSES } = require('../lib/config');
+
+function authorized(req) {
+  const want = process.env.ADMIN_TOKEN;
+  const got = String(req.headers['x-admin-token'] || '');
+  if (!want || want.length < 12) return false;
+  const a = Buffer.from(want), b = Buffer.from(got);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+const slug = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+const int = (v, d = 0) => { const n = parseInt(v, 10); return Number.isFinite(n) && n >= 0 ? n : d; };
+const hex = (v, d) => (/^#[0-9a-f]{6}$/i.test(v) ? v : d);
+
+module.exports = async (req, res) => {
+  if (!authorized(req)) return res.status(401).json({ error: 'No autorizado' });
+  const action = (req.query || {}).action;
+  const b = req.body || {};
+  try {
+    await shop.ensureSeed();
+    switch (action) {
+      case 'login': return res.status(200).json({ ok: true, email: email.enabled() });
+      case 'test-email': {
+        if (!email.enabled()) return res.status(400).json({ error: 'Falta RESEND_API_KEY en el .env' });
+        if (!process.env.OWNER_EMAIL) return res.status(400).json({ error: 'Falta OWNER_EMAIL en el .env' });
+        try { await email.test(); return res.status(200).json({ ok: true, to: process.env.OWNER_EMAIL }); } catch (e) { return res.status(502).json({ error: e.message }); }
+      }
+
+      case 'stats': {
+        const orders = await store.list('orders');
+        const paid = orders.filter((o) => o.status !== 'pending' && o.status !== 'cancelled');
+        const products = await shop.getProducts({ all: true });
+        const low = [];
+        products.forEach((p) => Object.entries(p.stock || {}).forEach(([s, n]) => { if (n <= 3) low.push({ product: p.name, size: s, stock: n }); }));
+        const today = new Date().toISOString().slice(0, 10);
+        return res.status(200).json({
+          revenue: paid.reduce((s, o) => s + o.total, 0), orders: paid.length,
+          pending: orders.filter((o) => o.status === 'pending').length,
+          toShip: orders.filter((o) => o.status === 'paid' || o.status === 'preparing').length,
+          today: paid.filter((o) => (o.paidAt || '').startsWith(today)).reduce((s, o) => s + o.total, 0), low,
+        });
+      }
+
+      case 'orders': {
+        const list = (await store.list('orders')).sort((a, c) => String(c.createdAt).localeCompare(String(a.createdAt)));
+        return res.status(200).json({ orders: list });
+      }
+      case 'order-update': {
+        const o = await store.get('orders', String(b.ref));
+        if (!o) return res.status(404).json({ error: 'Pedido no encontrado' });
+        let justShipped = false;
+        if (b.status) {
+          if (!STATUSES.includes(b.status)) return res.status(400).json({ error: 'Estado inválido' });
+          if (b.status !== o.status) { justShipped = b.status === 'shipped'; o.status = b.status; o.history = [...(o.history || []), { status: b.status, at: new Date().toISOString() }]; }
+        }
+        if (typeof b.tracking === 'string') o.tracking = b.tracking.trim().slice(0, 120);
+        await store.put('orders', o.ref, o);
+        if (justShipped) await email.orderShipped(o);
+        return res.status(200).json({ order: o, emailed: justShipped && email.enabled() });
+      }
+
+      case 'products': return res.status(200).json({ products: await shop.getProducts({ all: true }) });
+      case 'product-save': {
+        const p = b.product || {};
+        const name = String(p.name || '').trim().slice(0, 80);
+        if (!name) return res.status(400).json({ error: 'Falta el nombre' });
+        const price = int(p.price);
+        if (price < 1) return res.status(400).json({ error: 'Precio inválido' });
+        const id = p.id ? String(p.id) : slug(name) + '-' + crypto.randomBytes(2).toString('hex');
+        const prev = (await store.get('products', id)) || {};
+        const stock = {};
+        for (const [s, n] of Object.entries(p.stock || {})) if (/^[A-Z0-9]{1,4}$/.test(s)) stock[s] = int(n);
+        const images = (Array.isArray(p.images) ? p.images : []).map((u) => String(u).trim()).filter((u) => /^(https:\/\/|\/img\/)/.test(u)).slice(0, 8);
+        const out = {
+          ...prev, id, name, price, category: String(p.category || 'Clásica').slice(0, 30), color: hex(p.color, '#141414'), ink: hex(p.ink, '#ffffff'),
+          art: ['moon', 'wave', 'peak', 'pine', 'sun'].includes(p.art) ? p.art : 'wave', tag: String(p.tag || '').slice(0, 20),
+          description: String(p.description || '').slice(0, 600), details: (Array.isArray(p.details) ? p.details : []).map((d) => String(d).slice(0, 120)).filter(Boolean).slice(0, 10),
+          image: images[0] || '', images, stock, active: p.active !== false, createdAt: prev.createdAt || new Date().toISOString(),
+        };
+        await store.put('products', id, out);
+        return res.status(200).json({ product: out });
+      }
+      case 'product-delete': await store.del('products', String(b.id)); return res.status(200).json({ ok: true });
+
+      case 'codes': return res.status(200).json({ codes: await store.list('codes') });
+      case 'code-save': {
+        const code = String(b.code || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 20);
+        if (!code) return res.status(400).json({ error: 'Código inválido' });
+        const prev = (await store.get('codes', code)) || {};
+        const type = b.type === 'fixed' ? 'fixed' : 'percent';
+        const value = int(b.value);
+        if (!value || (type === 'percent' && value > 100)) return res.status(400).json({ error: 'Valor inválido' });
+        const out = { code, type, value, active: b.active !== false, minTotal: int(b.minTotal), maxUses: int(b.maxUses), uses: prev.uses || 0 };
+        await store.put('codes', code, out);
+        return res.status(200).json({ code: out });
+      }
+      case 'code-delete': await store.del('codes', String(b.code)); return res.status(200).json({ ok: true });
+
+      default: return res.status(404).json({ error: 'Acción desconocida' });
+    }
+  } catch (e) {
+    console.error('admin', e.message);
+    return res.status(500).json({ error: 'Error interno' });
+  }
+};

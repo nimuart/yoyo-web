@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Seguir mi pedido — YOYO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=20261125">
+</head>
+<body>
+<div id="hdr"></div>
+<div class="result" style="max-width:560px">
+  <h1>Seguir mi pedido</h1><p>Ingresa tu número de pedido y el email que usaste al comprar.</p>
+  <form id="f" class="f" style="text-align:left;margin-top:20px">
+    <div class="fld"><label for="ref">Número de pedido</label><input id="ref" placeholder="YOYO-XXXXXXXX" required></div>
+    <div class="fld"><label for="email">Email</label><input id="email" type="email" required></div>
+    <button class="btn block" type="submit">Buscar pedido</button><p class="msg err" id="err"></p>
+  </form>
+  <div id="out"></div>
+</div>
+<div id="ftr"></div>
+<script src="common.js?v=20261125"></script>
+<script>
+(() => {
+  const { $, esc, clp } = Y;
+  const STEPS = [['paid', 'Pagado'], ['preparing', 'Preparando'], ['shipped', 'Enviado'], ['delivered', 'Entregado']];
+  try { const l = JSON.parse(localStorage.getItem('yoyo_last')); if (l) { $('#ref').value = l.ref; $('#email').value = l.email; } } catch {}
+  const q = new URLSearchParams(location.search); if (q.get('ref')) $('#ref').value = q.get('ref');
+
+  $('#f').addEventListener('submit', async (e) => {
+    e.preventDefault(); $('#err').textContent = ''; $('#out').innerHTML = '';
+    try {
+      const r = await fetch('/api/order?ref=' + encodeURIComponent($('#ref').value) + '&email=' + encodeURIComponent($('#email').value));
+      const d = await r.json(); if (!r.ok) throw new Error(d.error);
+      const o = d.order; const idx = STEPS.findIndex((s) => s[0] === o.status);
+      const a = o.address || {};
+      $('#out').innerHTML = `<div class="box"><div class="row-s big"><span>${esc(o.ref)}</span><span>${esc(o.statusLabel)}</span></div>
+        ${o.status === 'cancelled' || o.status === 'pending' ? '' : `<div class="steps">${STEPS.map((s, i) => `<div class="st ${i <= idx ? 'done' : ''}"><i></i>${s[1]}</div>`).join('')}</div>`}
+        ${o.tracking ? `<p style="margin-top:14px"><b>Seguimiento:</b> ${esc(o.tracking)}</p>` : ''}<hr style="border:0;border-top:1px solid #d5d5d6;margin:16px 0">
+        ${o.items.map((l) => `<div class="row-s" style="padding:3px 0"><span>${l.qty} × ${esc(l.name)} · ${esc(l.size)}</span><span>${clp(l.price * l.qty)}</span></div>`).join('')}
+        <div class="row-s big" style="margin-top:10px"><span>Total</span><span>${clp(o.total)}</span></div>
+        ${a.street ? `<p style="margin-top:14px;color:var(--mut);font-size:14px">Envío a: ${esc(a.street)}${a.extra ? ', ' + esc(a.extra) : ''}, ${esc(a.comuna)}, ${esc(a.region)}</p>` : ''}</div>`;
+    } catch (ex) { $('#err').textContent = ex.message || 'No se pudo buscar el pedido'; }
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+// MercadoPago -> POST /api/webhook. Responde 200 rápido; verifica firma y consulta el pago real.
+const mp = require('../lib/mp');
+const shop = require('../lib/shop');
+const store = require('../lib/store');
+
+module.exports = async (req, res) => {
+  const q = req.query || {};
+  const body = req.body || {};
+  const dataId = (body.data && body.data.id) || q['data.id'] || q.id;
+  if (!dataId) return res.status(200).json({ ok: true });
+  if (!mp.verifyWebhook(req, dataId)) return res.status(401).json({ error: 'Firma inválida' });
+  try {
+    if ((body.type || q.type || q.topic) === 'payment' && mp.hasToken()) {
+      const p = await mp.getPayment(dataId);
+      const order = p.external_reference ? await store.get('orders', p.external_reference) : null;
+      console.log(`[webhook] pedido ${p.external_reference}: ${p.status}`);
+      if (order && p.status === 'approved' && Math.round(p.transaction_amount) === order.total) {
+        await shop.confirmApproved(order.ref, p.id); // misma lógica idempotente que /api/confirm
+      }
+    }
+  } catch (e) { console.error('webhook', e.message); }
+  return res.status(200).json({ ok: true });
+};

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Finalizar compra — YOYO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=20261125">
+</head>
+<body>
+<div id="hdr"></div>
+<div class="page"><h1>Finalizar compra</h1>
+  <form class="two" id="form" novalidate>
+    <div>
+      <div class="fs"><h2>Contacto</h2><div class="f c2">
+        <div class="fld full"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required></div>
+        <div class="fld"><label for="name">Nombre y apellido</label><input id="name" name="name" autocomplete="name" required></div>
+        <div class="fld"><label for="phone">Teléfono</label><input id="phone" name="phone" type="tel" autocomplete="tel" placeholder="+56 9 1234 5678" required></div>
+        <div class="fld full"><label for="rut">RUT (opcional)</label><input id="rut" name="rut" placeholder="12.345.678-9"></div>
+      </div></div>
+
+      <div class="fs"><h2>Método de envío</h2><div id="ship"></div></div>
+
+      <div class="fs" id="addr"><h2>Dirección de envío</h2><div class="f c2">
+        <div class="fld"><label for="region">Región</label><select id="region" name="region" autocomplete="address-level1"></select></div>
+        <div class="fld"><label for="comuna">Comuna</label><input id="comuna" name="comuna" autocomplete="address-level2"></div>
+        <div class="fld full"><label for="street">Calle y número</label><input id="street" name="street" autocomplete="street-address"></div>
+        <div class="fld full"><label for="extra">Depto / casa / oficina (opcional)</label><input id="extra" name="extra"></div>
+        <div class="fld full"><label for="notes">Indicaciones para la entrega (opcional)</label><textarea id="notes" name="notes" rows="2"></textarea></div>
+      </div></div>
+
+      <div class="fs"><h2>Pago</h2>
+        <div class="opt" style="cursor:default"><input type="radio" checked disabled><div><b>Mercado Pago</b><small>Tarjeta de crédito, débito u otros medios. Serás redirigido para pagar de forma segura.</small></div></div></div>
+    </div>
+
+    <aside class="sum" id="sum"><h2>Tu pedido</h2><div id="mini"></div>
+      <div class="code"><input id="code" placeholder="Código de descuento" autocomplete="off"><button type="button" id="applyCode">Aplicar</button></div>
+      <div class="msg" id="codeMsg"></div><hr>
+      <div class="row-s"><span>Subtotal</span><span id="sSub"></span></div>
+      <div class="row-s" id="rDisc" hidden><span>Descuento</span><span id="sDisc"></span></div>
+      <div class="row-s"><span>Envío</span><span id="sShip"></span></div><hr>
+      <div class="row-s big"><span>Total</span><span id="sTot"></span></div>
+      <button class="btn mp block" id="pay" type="submit" style="margin-top:16px">Pagar con Mercado Pago</button>
+      <p class="msg err" id="err" role="alert"></p>
+      <div class="secure">🔒 Pago seguro · Tus datos de tarjeta nunca pasan por YOYO</div></aside>
+  </form>
+</div>
+<div id="ftr"></div>
+<script src="common.js?v=20261125"></script>
+<script>
+(async () => {
+  const { $, esc, clp, Cart, loadShop, tee } = Y;
+  const REGIONES = ['Arica y Parinacota','Tarapacá','Antofagasta','Atacama','Coquimbo','Valparaíso','Metropolitana de Santiago',"Libertador General Bernardo O'Higgins",'Maule','Ñuble','Biobío','La Araucanía','Los Ríos','Los Lagos','Aysén','Magallanes y de la Antártica Chilena'];
+  $('#region').innerHTML = REGIONES.map((r) => `<option ${r.startsWith('Metropolitana') ? 'selected' : ''}>${esc(r)}</option>`).join('');
+
+  let shop; try { shop = await loadShop(); } catch { $('#form').innerHTML = '<p class="empty">No se pudo cargar el pago. Recarga la página.</p>'; return; }
+  const cart = Cart.get().filter((l) => shop.products.some((p) => p.id === l.id));
+  if (!cart.length) { $('#form').innerHTML = '<div class="empty" style="grid-column:1/-1"><b>Tu carrito está vacío</b><a class="btn" href="/" style="margin-top:12px">Volver al producto</a></div>'; return; }
+
+  const sub = cart.reduce((s, l) => s + shop.products.find((p) => p.id === l.id).price * l.qty, 0);
+  let method = 'standard', discount = 0, appliedCode = '';
+
+  $('#mini').innerHTML = cart.map((l) => { const p = shop.products.find((x) => x.id === l.id);
+    return `<div class="mini"><div class="th">${tee(p)}<span class="q">${l.qty}</span></div><div><b>${esc(p.name)}</b><small>Talla ${esc(l.size)}</small></div><span>${clp(p.price * l.qty)}</span></div>`; }).join('');
+
+  const shipCost = () => { const m = shop.shipping.find((s) => s.id === method); return m.freeOver && sub - discount >= m.freeOver ? 0 : m.price; };
+  function totals() {
+    $('#sSub').textContent = clp(sub);
+    $('#rDisc').hidden = !discount; $('#sDisc').textContent = '−' + clp(discount);
+    const c = shipCost(); $('#sShip').textContent = c ? clp(c) : 'Gratis'; $('#sTot').textContent = clp(sub - discount + c);
+    $('#addr').hidden = method === 'pickup';
+    $('#ship').innerHTML = shop.shipping.map((s) => { const c2 = s.freeOver && sub - discount >= s.freeOver ? 0 : s.price;
+      return `<label class="opt"><input type="radio" name="ship" value="${s.id}" ${s.id === method ? 'checked' : ''}><div><b>${esc(s.name)}</b><small>${esc(s.desc)}</small></div><span class="p">${c2 ? clp(c2) : 'Gratis'}</span></label>`; }).join('');
+  }
+  totals();
+  $('#ship').addEventListener('change', (e) => { if (e.target.name === 'ship') { method = e.target.value; totals(); } });
+
+  $('#applyCode').addEventListener('click', async () => {
+    const code = $('#code').value.trim(); const m = $('#codeMsg'); if (!code) return;
+    try {
+      const r = await fetch('/api/validate-code', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items: cart, code }) });
+      const d = await r.json();
+      if (!r.ok || !d.valid) throw new Error(d.error || 'Código inválido');
+      discount = d.discount; appliedCode = d.code; m.className = 'msg ok'; m.textContent = `Código ${d.code} aplicado: −${clp(d.discount)}`; totals();
+    } catch (e) { discount = 0; appliedCode = ''; m.className = 'msg err'; m.textContent = e.message; totals(); }
+  });
+
+  const need = (id, ok) => { const el = $('#' + id); el.closest('.fld').classList.toggle('bad', !ok); return ok; };
+  $('#form').addEventListener('submit', async (e) => {
+    e.preventDefault(); const err = $('#err'); err.textContent = '';
+    const v = (id) => $('#' + id).value.trim();
+    const ok = [need('email', /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('email'))), need('name', v('name').length > 1), need('phone', v('phone').replace(/\D/g, '').length >= 8)];
+    if (method !== 'pickup') ok.push(need('comuna', v('comuna').length > 1), need('street', v('street').length > 3));
+    if (ok.includes(false)) { err.textContent = 'Revisa los campos marcados en rojo.'; document.querySelector('.bad')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    const btn = $('#pay'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Redirigiendo a Mercado Pago…';
+    try {
+      const r = await fetch('/api/create-checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+        items: cart, code: appliedCode, shipping: method,
+        customer: { name: v('name'), email: v('email'), phone: v('phone'), rut: v('rut') },
+        address: { region: $('#region').value, comuna: v('comuna'), street: v('street'), extra: v('extra'), notes: v('notes') } }) });
+      const d = await r.json();
+      if (!r.ok || !d.redirect_url) throw new Error(d.error || 'No se pudo iniciar el pago');
+      try { localStorage.setItem('yoyo_last', JSON.stringify({ ref: d.ref, email: v('email') })); } catch {}
+      location.href = d.redirect_url;
+    } catch (ex) { err.textContent = ex.message; btn.disabled = false; btn.textContent = 'Pagar con Mercado Pago'; }
+  });
+})();
+</script>
+</body>
+</html>
