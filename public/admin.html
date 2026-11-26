@@ -30,7 +30,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 8px
 th{font-size:12px;text-transform:uppercase;color:var(--mut);letter-spacing:.04em}
 tr.click{cursor:pointer}tr.click:hover{background:#fafafa}
 .pill{display:inline-block;padding:2px 10px;border-radius:12px;font-size:12px;font-weight:700;background:#eee}
-.pill.paid,.pill.preparing{background:#e0f1e6;color:var(--ok)}.pill.shipped{background:#e0ecff;color:#1d4ed8}.pill.delivered{background:#111;color:#fff}.pill.cancelled{background:#fde4e4;color:var(--err)}.pill.pending{background:#fff3d6;color:#8a5a00}
+.pill.paid,.pill.preparing{background:#e0f1e6;color:var(--ok)}.pill.shipped{background:#e0ecff;color:#1d4ed8}.pill.delivered{background:#111;color:#fff}.pill.cancelled,.pill.refunded,.pill.chargeback{background:#fde4e4;color:var(--err)}.pill.pending{background:#fff3d6;color:#8a5a00}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid2 .full{grid-column:1/-1}
 label{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}
 .sizes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
@@ -49,7 +49,7 @@ input[type=color]{height:42px;padding:4px;cursor:pointer}
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clp = (n) => '$' + Math.round(n || 0).toLocaleString('es-CL');
-const LABEL = { pending: 'Pago pendiente', paid: 'Pagado', preparing: 'Preparando', shipped: 'Enviado', delivered: 'Entregado', cancelled: 'Cancelado' };
+const LABEL = { pending: 'Pago pendiente', paid: 'Pagado', preparing: 'Preparando', shipped: 'Enviado', delivered: 'Entregado', cancelled: 'Cancelado', refunded: 'Reembolsado', chargeback: 'Contracargo / disputa' };
 const fmt = (d) => d ? new Date(d).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' }) : '';
 let token = ''; try { token = sessionStorage.getItem('yoyo_admin') || ''; } catch {}
 let tab = 'resumen', data = {};
@@ -98,7 +98,10 @@ async function viewStats(m) {
   const warn = [];
   if (!st.persistent) warn.push('<b>Los datos NO se guardan:</b> en Vercel falta la base de datos (SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY). Pedidos y stock se pierden en cualquier momento.');
   if (!st.payments) warn.push('<b>Pagos sin configurar:</b> falta MP_ACCESS_TOKEN en las variables de entorno.');
-  m.innerHTML = (warn.length ? `<div class="panel" style="background:#fde4e4;color:#7a0e12">${warn.join('<br>')}</div>` : '') + `<div class="cards"><div class="card"><small>Ventas totales</small><b>${clp(s.revenue)}</b></div><div class="card"><small>Ventas hoy</small><b>${clp(s.today)}</b></div>
+  if (st.payments && !st.webhookSecret) warn.push('<b>Falta MP_WEBHOOK_SECRET:</b> sin el webhook firmado, los pagos que se aprueban tarde (efectivo, transferencia) o que se reembolsan no se detectan solos.');
+  if (st.adminTokenWeak) warn.push('<b>Clave del panel corta:</b> usa un ADMIN_TOKEN de 20 caracteres o más, largo y aleatorio.');
+  const notes = st.mpTest ? '<div class="panel" style="background:#fff3d6;color:#6b4a00"><b>Modo de PRUEBA:</b> el token de Mercado Pago es de una cuenta de prueba, así que no entra dinero real. Para vender de verdad, cambia MP_ACCESS_TOKEN por el de producción y vuelve a desplegar.</div>' : '';
+  m.innerHTML = notes + (warn.length ? `<div class="panel" style="background:#fde4e4;color:#7a0e12">${warn.join('<br>')}</div>` : '') + `<div class="cards"><div class="card"><small>Ventas totales</small><b>${clp(s.revenue)}</b></div><div class="card"><small>Ventas hoy</small><b>${clp(s.today)}</b></div>
     <div class="card"><small>Pedidos pagados</small><b>${s.orders}</b></div><div class="card"><small>Por despachar</small><b>${s.toShip}</b></div><div class="card"><small>Pago pendiente</small><b>${s.pending}</b></div></div>
     <div class="panel"><div class="row sp"><div><h2 style="margin:0">Emails</h2><small style="color:var(--mut)">${st.email ? 'Resend conectado: se envían confirmaciones y avisos de envío.' : 'Sin conectar: agrega RESEND_API_KEY y OWNER_EMAIL en el .env.'}</small></div><div class="row"><span class="msg" id="tm"></span><button class="btn sec sm" id="te">Enviar email de prueba</button></div></div></div>
     <div class="panel"><h2>Stock bajo</h2>${s.low.length ? `<table><tr><th>Producto</th><th>Talla</th><th>Stock</th></tr>${s.low.map((l) => `<tr><td>${esc(l.product)}</td><td>${esc(l.size)}</td><td class="low">${l.stock}</td></tr>`).join('')}</table>` : '<p>Todo con stock suficiente.</p>'}</div>
@@ -131,7 +134,18 @@ function orderModal(o) {
     ${o.paymentId ? `<p style="color:var(--mut);font-size:13px;margin-top:8px">Pago Mercado Pago: ${esc(o.paymentId)}</p>` : ''}
     <div class="grid2" style="margin-top:16px"><div><label>Estado</label><select id="ost">${Object.entries(LABEL).map(([k, v]) => `<option value="${k}" ${k === o.status ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
       <div><label>N° de seguimiento / courier</label><input id="otr" value="${esc(o.tracking || '')}" placeholder="Ej: Starken 123456"></div></div>
-    <div class="row" style="margin-top:14px"><button class="btn" id="osave">Guardar cambios</button><span class="msg" id="omsg"></span></div>`);
+    <div class="row" style="margin-top:14px"><button class="btn" id="osave">Guardar cambios</button><button class="btn sec" id="overify" title="Consulta a Mercado Pago el estado real de los pagos de este pedido">Verificar pago en Mercado Pago</button><span class="msg" id="omsg"></span></div>
+    <div id="vout" style="margin-top:12px;font-size:14px"></div>`);
+  $('#overify').onclick = async () => {
+    const out = $('#vout'); out.textContent = 'Consultando a Mercado Pago…';
+    try {
+      const r = await api('order-verify', { ref: o.ref });
+      const rows = r.payments.length ? r.payments.map((p) => `#${esc(p.id)} · <b>${esc(p.status)}</b> · ${clp(p.amount)} · ${fmt(p.date)}`).join('<br>') : 'Mercado Pago no tiene ningún pago para este pedido.';
+      const changed = r.order.status !== o.status;
+      out.innerHTML = `<div class="panel" style="background:#f5f5f5;padding:14px">${rows}<br><br><b>${changed ? 'Estado actualizado a: ' + esc(LABEL[r.order.status]) : 'El estado del pedido ya era el correcto.'}</b></div>`;
+      if (changed) setTimeout(() => { closeModal(); render(); }, 2500);
+    } catch (e) { out.innerHTML = `<span class="msg">${esc(e.message)}</span>`; }
+  };
   $('#osave').onclick = async () => {
     try { await api('order-update', { ref: o.ref, status: $('#ost').value, tracking: $('#otr').value }); closeModal(); render(); } catch (e) { $('#omsg').textContent = e.message; }
   };

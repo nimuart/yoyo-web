@@ -35,7 +35,7 @@
       const o = d.order; const idx = STEPS.findIndex((s) => s[0] === o.status);
       const a = o.address || {};
       $('#out').innerHTML = `<div class="box"><div class="row-s big"><span>${esc(o.ref)}</span><span>${esc(o.statusLabel)}</span></div>
-        ${o.status === 'cancelled' || o.status === 'pending' ? '' : `<div class="steps">${STEPS.map((s, i) => `<div class="st ${i <= idx ? 'done' : ''}"><i></i>${s[1]}</div>`).join('')}</div>`}
+        ${idx < 0 ? '' : `<div class="steps">${STEPS.map((s, i) => `<div class="st ${i <= idx ? 'done' : ''}"><i></i>${s[1]}</div>`).join('')}</div>`}
         ${o.tracking ? `<p style="margin-top:14px"><b>Seguimiento:</b> ${esc(o.tracking)}</p>` : ''}<hr style="border:0;border-top:1px solid #d5d5d6;margin:16px 0">
         ${o.items.map((l) => `<div class="row-s" style="padding:3px 0"><span>${l.qty} × ${esc(l.name)} · ${esc(l.size)}</span><span>${clp(l.price * l.qty)}</span></div>`).join('')}
         <div class="row-s big" style="margin-top:10px"><span>Total</span><span>${clp(o.total)}</span></div>

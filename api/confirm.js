@@ -5,6 +5,7 @@ const store = require('../lib/store');
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  if (require('../lib/ratelimit').limited(req, res, 'confirm', 40, 10 * 60 * 1000)) return;
   const { payment_id, ref, demo } = req.body || {};
   try {
     let order = ref ? await store.get('orders', String(ref)) : null;
@@ -16,7 +17,7 @@ module.exports = async (req, res) => {
       await shop.confirmApproved(order.ref, 'demo');
       return res.status(200).json({ status: 'approved', demo: true, order: shop.publicOrder(await store.get('orders', order.ref)) });
     }
-    if (order.status !== 'pending') return res.status(200).json({ status: 'approved', order: shop.publicOrder(order) });
+    if (order.status !== 'pending') return res.status(200).json({ status: shop.isPaid(order) ? 'approved' : order.status, order: shop.publicOrder(order) });
     if (!payment_id) return res.status(200).json({ status: 'pending', order: shop.publicOrder(order) });
 
     const p = await mp.getPayment(payment_id);

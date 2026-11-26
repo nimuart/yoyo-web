@@ -6,6 +6,7 @@ const clean = (v, max = 120) => String(v == null ? '' : v).trim().slice(0, max);
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  if (require('../lib/ratelimit').limited(req, res, 'checkout', 12, 10 * 60 * 1000)) return; // evita que alguien llene la tienda de pedidos falsos
   const b = req.body || {};
   try {
     const c = b.customer || {};

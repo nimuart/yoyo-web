@@ -18,8 +18,19 @@ const slug = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,
 const int = (v, d = 0) => { const n = parseInt(v, 10); return Number.isFinite(n) && n >= 0 ? n : d; };
 const hex = (v, d) => (/^#[0-9a-f]{6}$/i.test(v) ? v : d);
 
+const rl = require('../lib/ratelimit');
+const mpLib = require('../lib/mp');
+const FAIL_MAX = 8, FAIL_WINDOW = 15 * 60 * 1000;
+
 module.exports = async (req, res) => {
+  const failKey = 'admin-fail:' + rl.ip(req);
+  // Bloqueo temporal tras demasiados intentos fallidos desde la misma IP.
+  if (rl.over(failKey, FAIL_MAX, FAIL_WINDOW)) {
+    res.setHeader('Retry-After', Math.ceil(FAIL_WINDOW / 1000));
+    return res.status(429).json({ error: 'Demasiados intentos fallidos. Espera 15 minutos.' });
+  }
   if (!authorized(req)) {
+    rl.hit(failKey, FAIL_MAX, FAIL_WINDOW);
     const configured = !!process.env.ADMIN_TOKEN && process.env.ADMIN_TOKEN.length >= 12;
     return res.status(401).json({ error: configured ? 'No autorizado' : 'El panel está bloqueado: falta ADMIN_TOKEN (mín. 12 caracteres) en las variables de entorno.', configured });
   }
@@ -28,7 +39,17 @@ module.exports = async (req, res) => {
   try {
     await shop.ensureSeed();
     switch (action) {
-      case 'login': return res.status(200).json({ ok: true, email: email.enabled(), persistent: store.persistent(), storage: store.mode(), payments: require('../lib/mp').hasToken() });
+      case 'login': {
+        const acct = await mpLib.accountInfo();
+        return res.status(200).json({
+          ok: true, email: email.enabled(), persistent: store.persistent(), storage: store.mode(), payments: mpLib.hasToken(),
+          mpTest: acct.test === true, webhookSecret: !!process.env.MP_WEBHOOK_SECRET, adminTokenWeak: String(process.env.ADMIN_TOKEN || '').length < 20,
+        });
+      }
+      case 'order-verify': {
+        if (!mpLib.hasToken()) return res.status(400).json({ error: 'Falta MP_ACCESS_TOKEN' });
+        try { return res.status(200).json(await shop.reconcile(String(b.ref), mpLib)); } catch (e) { return res.status(e.status || 502).json({ error: e.status ? e.message : 'No se pudo consultar a Mercado Pago' }); }
+      }
       case 'test-email': {
         if (!email.enabled()) return res.status(400).json({ error: 'Falta RESEND_API_KEY en el .env' });
         if (!process.env.OWNER_EMAIL) return res.status(400).json({ error: 'Falta OWNER_EMAIL en el .env' });
@@ -37,7 +58,7 @@ module.exports = async (req, res) => {
 
       case 'stats': {
         const orders = await store.list('orders');
-        const paid = orders.filter((o) => o.status !== 'pending' && o.status !== 'cancelled');
+        const paid = orders.filter((o) => shop.isPaid(o)); // los reembolsados / en disputa no suman a las ventas
         const products = await shop.getProducts({ all: true });
         const low = [];
         products.forEach((p) => Object.entries(p.stock || {}).forEach(([s, n]) => { if (n <= 3) low.push({ product: p.name, size: s, stock: n }); }));
