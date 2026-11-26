@@ -4,7 +4,7 @@ Tienda con carrito, checkout con dirección, pago con Mercado Pago (Checkout Pro
 
 ## Correr en local
 1. Copia `.env.example` a `.env` y completa `MP_ACCESS_TOKEN` (credenciales de PRUEBA) y `ADMIN_TOKEN`.
-2. `node server.js` → http://localhost:3000
+2. `node dev-server.js` → http://localhost:3000
    - Panel: http://localhost:3000/admin.html (entra con `ADMIN_TOKEN`)
    - Sin `MP_ACCESS_TOKEN` el pago se simula (modo demo).
 

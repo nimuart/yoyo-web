@@ -2,6 +2,6 @@
   "name": "yoyo-poleras",
   "version": "0.1.0",
   "private": true,
-  "scripts": { "dev": "node server.js" },
+  "scripts": { "dev": "node dev-server.js" },
   "engines": { "node": ">=18" }
 }
