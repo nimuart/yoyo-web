@@ -56,7 +56,7 @@ let tab = 'resumen', data = {};
 async function api(action, body) {
   const r = await fetch('/api/admin?action=' + action, { method: body ? 'POST' : 'GET', headers: { 'x-admin-token': token, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
   const d = await r.json().catch(() => ({}));
-  if (r.status === 401) { logout(); throw new Error('Sesión inválida'); }
+  if (r.status === 401) { logout(); throw new Error(d.error || 'Sesión inválida'); }
   if (!r.ok) throw new Error(d.error || 'Error');
   return d;
 }
@@ -67,7 +67,7 @@ function renderLogin(msg = '') {
     <button class="btn">Entrar</button><div class="msg">${esc(msg)}</div></form>`;
   $('#lf').onsubmit = async (e) => {
     e.preventDefault(); token = $('#tk').value.trim();
-    try { await api('login'); try { sessionStorage.setItem('yoyo_admin', token); } catch {} start(); } catch { renderLogin('Token incorrecto'); }
+    try { await api('login'); try { sessionStorage.setItem('yoyo_admin', token); } catch {} start(); } catch (err) { renderLogin(err.message === 'No autorizado' ? 'Token incorrecto' : err.message); }
   };
 }
 
@@ -94,7 +94,10 @@ async function render() {
 
 async function viewStats(m) {
   const [s, o, st] = await Promise.all([api('stats'), api('orders'), api('login')]);
-  m.innerHTML = `<div class="cards"><div class="card"><small>Ventas totales</small><b>${clp(s.revenue)}</b></div><div class="card"><small>Ventas hoy</small><b>${clp(s.today)}</b></div>
+  const warn = [];
+  if (!st.persistent) warn.push('<b>Los datos NO se guardan:</b> en Vercel falta la base de datos (SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY). Pedidos y stock se pierden en cualquier momento.');
+  if (!st.payments) warn.push('<b>Pagos sin configurar:</b> falta MP_ACCESS_TOKEN en las variables de entorno.');
+  m.innerHTML = (warn.length ? `<div class="panel" style="background:#fde4e4;color:#7a0e12">${warn.join('<br>')}</div>` : '') + `<div class="cards"><div class="card"><small>Ventas totales</small><b>${clp(s.revenue)}</b></div><div class="card"><small>Ventas hoy</small><b>${clp(s.today)}</b></div>
     <div class="card"><small>Pedidos pagados</small><b>${s.orders}</b></div><div class="card"><small>Por despachar</small><b>${s.toShip}</b></div><div class="card"><small>Pago pendiente</small><b>${s.pending}</b></div></div>
     <div class="panel"><div class="row sp"><div><h2 style="margin:0">Emails</h2><small style="color:var(--mut)">${st.email ? 'Resend conectado: se envían confirmaciones y avisos de envío.' : 'Sin conectar: agrega RESEND_API_KEY y OWNER_EMAIL en el .env.'}</small></div><div class="row"><span class="msg" id="tm"></span><button class="btn sec sm" id="te">Enviar email de prueba</button></div></div></div>
     <div class="panel"><h2>Stock bajo</h2>${s.low.length ? `<table><tr><th>Producto</th><th>Talla</th><th>Stock</th></tr>${s.low.map((l) => `<tr><td>${esc(l.product)}</td><td>${esc(l.size)}</td><td class="low">${l.stock}</td></tr>`).join('')}</table>` : '<p>Todo con stock suficiente.</p>'}</div>

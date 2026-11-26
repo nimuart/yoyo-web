@@ -7,10 +7,12 @@ module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   const { payment_id, ref, demo } = req.body || {};
   try {
-    const order = ref ? await store.get('orders', String(ref)) : null;
-    if (!order) return res.status(404).json({ error: 'Pedido no encontrado' });
+    let order = ref ? await store.get('orders', String(ref)) : null;
+    // Si la base de datos no tiene el pedido (p. ej. almacenamiento temporal), se reconstruye desde el pago real de MercadoPago.
+    if (!order && ref && payment_id && mp.hasToken()) order = await shop.rebuildFromPayment(String(ref), await mp.getPayment(payment_id));
+    if (!order) return res.status(404).json({ error: 'No encontramos tu pedido. Si ya pagaste, escríbenos con tu número de pedido.' });
 
-    if (demo && !mp.hasToken()) {
+    if (demo && mp.demoAllowed()) {
       await shop.confirmApproved(order.ref, 'demo');
       return res.status(200).json({ status: 'approved', demo: true, order: shop.publicOrder(await store.get('orders', order.ref)) });
     }

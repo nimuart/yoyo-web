@@ -12,7 +12,8 @@ module.exports = async (req, res) => {
   try {
     if ((body.type || q.type || q.topic) === 'payment' && mp.hasToken()) {
       const p = await mp.getPayment(dataId);
-      const order = p.external_reference ? await store.get('orders', p.external_reference) : null;
+      let order = p.external_reference ? await store.get('orders', p.external_reference) : null;
+      if (!order && p.external_reference) order = await shop.rebuildFromPayment(p.external_reference, p);
       console.log(`[webhook] pedido ${p.external_reference}: ${p.status}`);
       if (order && p.status === 'approved' && Math.round(p.transaction_amount) === order.total) {
         await shop.confirmApproved(order.ref, p.id); // misma lógica idempotente que /api/confirm

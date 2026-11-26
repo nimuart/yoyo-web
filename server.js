@@ -3,7 +3,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
-try {
+if (!process.env.NO_DOTENV) try {
   for (const l of fs.readFileSync('.env', 'utf8').split(/\r?\n/)) {
     const m = l.match(/^\s*([A-Z_]+)\s*=\s*(.*)\s*$/);
     if (m && m[2] && !process.env[m[1]]) process.env[m[1]] = m[2];

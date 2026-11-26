@@ -30,8 +30,12 @@ module.exports = async (req, res) => {
     await store.put('orders', ref, order);
 
     const base = mp.baseUrl(req);
-    // Modo demo (sin token de MercadoPago): el pago se simula.
-    if (!mp.hasToken()) return res.status(200).json({ demo: true, ref, redirect_url: `${base}/success.html?demo=1&ref=${ref}` });
+    if (!mp.hasToken()) {
+      // Modo demo: solo en local. En Vercel se avisa claro en vez de simular un pago.
+      if (mp.demoAllowed()) return res.status(200).json({ demo: true, ref, redirect_url: `${base}/success.html?demo=1&ref=${ref}` });
+      console.error('create-checkout: falta MP_ACCESS_TOKEN en las variables de entorno');
+      return res.status(503).json({ error: 'Los pagos aún no están configurados (falta MP_ACCESS_TOKEN en Vercel).' });
+    }
 
     const [first, ...rest] = customer.name.split(' ');
     const units = q.lines.reduce((n, l) => n + l.qty, 0);
@@ -39,7 +43,7 @@ module.exports = async (req, res) => {
     const items = [{ id: ref, title: `Pedido ${ref} · ${units} ${units === 1 ? 'producto' : 'productos'} YOYO`, quantity: 1, unit_price: q.total, currency_id: 'CLP' }];
     const https = base.startsWith('https://');
     const pref = {
-      items, external_reference: ref,
+      items, external_reference: ref, metadata: { order: JSON.stringify(shop.snapshot(order)) },
       payer: { name: first, surname: rest.join(' '), email: customer.email },
       back_urls: { success: `${base}/success.html`, failure: `${base}/failure.html?ref=${ref}`, pending: `${base}/success.html` },
       statement_descriptor: 'YOYO',

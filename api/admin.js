@@ -19,13 +19,16 @@ const int = (v, d = 0) => { const n = parseInt(v, 10); return Number.isFinite(n)
 const hex = (v, d) => (/^#[0-9a-f]{6}$/i.test(v) ? v : d);
 
 module.exports = async (req, res) => {
-  if (!authorized(req)) return res.status(401).json({ error: 'No autorizado' });
+  if (!authorized(req)) {
+    const configured = !!process.env.ADMIN_TOKEN && process.env.ADMIN_TOKEN.length >= 12;
+    return res.status(401).json({ error: configured ? 'No autorizado' : 'El panel está bloqueado: falta ADMIN_TOKEN (mín. 12 caracteres) en las variables de entorno.', configured });
+  }
   const action = (req.query || {}).action;
   const b = req.body || {};
   try {
     await shop.ensureSeed();
     switch (action) {
-      case 'login': return res.status(200).json({ ok: true, email: email.enabled() });
+      case 'login': return res.status(200).json({ ok: true, email: email.enabled(), persistent: store.persistent(), storage: store.mode(), payments: require('../lib/mp').hasToken() });
       case 'test-email': {
         if (!email.enabled()) return res.status(400).json({ error: 'Falta RESEND_API_KEY en el .env' });
         if (!process.env.OWNER_EMAIL) return res.status(400).json({ error: 'Falta OWNER_EMAIL en el .env' });
