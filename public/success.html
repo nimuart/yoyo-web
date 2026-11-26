@@ -5,19 +5,19 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tu pedido — YOYO</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261125">
+<link rel="stylesheet" href="style.css?v=20261126">
 </head>
 <body>
 <div id="hdr"></div>
-<div class="result" id="res"><div class="big"><span class="spin"></span></div><h1>Verificando tu pago…</h1><p>Un momento, estamos confirmando con Mercado Pago.</p></div>
+<div class="result" id="res"><div class="res-ico"><span class="spin"></span></div><h1>Verificando tu pago…</h1><p>Un momento, estamos confirmando con Mercado Pago.</p></div>
 <div id="ftr"></div>
-<script src="common.js?v=20261125"></script>
+<script src="common.js?v=20261126"></script>
 <script>
 (async () => {
   const { $, esc, clp, Cart } = Y;
   const q = new URLSearchParams(location.search);
   const ref = q.get('external_reference') || q.get('ref');
-  const show = (icon, title, html) => { $('#res').innerHTML = `<div class="big">${icon}</div><h1>${title}</h1>${html}<p style="margin-top:24px"><a class="btn" href="/">Seguir comprando</a></p>`; };
+  const show = (icon, title, html) => { $('#res').innerHTML = `<div class="res-ico">${icon}</div><h1>${title}</h1>${html}<p style="margin-top:24px"><a class="btn" href="/">Seguir comprando</a></p>`; };
   if (!ref) return show('!', 'Pedido no encontrado', '<p>No recibimos el número de pedido.</p>');
   try {
     const r = await fetch('/api/confirm', { method: 'POST', headers: { 'Content-Type': 'application/json' },
