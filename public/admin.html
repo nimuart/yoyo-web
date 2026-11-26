@@ -39,6 +39,7 @@ label{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row.sp{justify-content:space-between}
 .msg{color:var(--err);font-size:13px;min-height:1em}
 .low{color:var(--err);font-weight:600}
+input[type=color]{height:42px;padding:4px;cursor:pointer}
 @media(max-width:700px){.grid2{grid-template-columns:1fr}.hide-m{display:none}}
 </style>
 </head>
@@ -153,8 +154,7 @@ function productModal(p) {
       <div><label>Categoría / corte</label><select id="pc">${['Oversize', 'Boxy', 'Clásica'].map((c) => `<option ${c === p.category ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
       <div class="full"><label>Descripción</label><textarea id="pd" rows="3">${esc(p.description || '')}</textarea></div>
       <div class="full"><label>Detalles (uno por línea)</label><textarea id="pl" rows="4">${esc((p.details || []).join('\n'))}</textarea></div>
-      <div class="full"><label>Fotos (una por línea: URL https o /img/archivo.webp). Vacío = ilustración automática</label><textarea id="pi" rows="3" placeholder="/img/foto1.webp">${esc((p.images || (p.image ? [p.image] : [])).join('
-'))}</textarea></div>
+      <div class="full"><label>Fotos (una por línea: URL https o /img/archivo.webp). Vacío = ilustración automática</label><textarea id="pi" rows="3" placeholder="/img/foto1.webp">${esc((p.images || (p.image ? [p.image] : [])).join('\n'))}</textarea></div>
       <div><label>Color de la polera</label><input id="pcol" type="color" value="${p.color}"></div><div><label>Color del estampado</label><input id="pink" type="color" value="${p.ink}"></div>
       <div><label>Estampado</label><select id="part">${['moon', 'wave', 'peak', 'pine', 'sun'].map((a) => `<option ${a === p.art ? 'selected' : ''}>${a}</option>`).join('')}</select></div>
       <div><label>Etiqueta (ej. Nuevo)</label><input id="ptag" value="${esc(p.tag || '')}"></div>
@@ -165,8 +165,7 @@ function productModal(p) {
     const stock = {}; document.querySelectorAll('[data-s]').forEach((i) => stock[i.dataset.s] = parseInt(i.value, 10) || 0);
     try {
       await api('product-save', { product: { id: p.id, name: $('#pn').value, price: $('#pp').value, category: $('#pc').value, description: $('#pd').value,
-        details: $('#pl').value.split('\n').map((x) => x.trim()).filter(Boolean), images: $('#pi').value.split('
-').map((x) => x.trim()).filter(Boolean), color: $('#pcol').value, ink: $('#pink').value,
+        details: $('#pl').value.split('\n').map((x) => x.trim()).filter(Boolean), images: $('#pi').value.split('\n').map((x) => x.trim()).filter(Boolean), color: $('#pcol').value, ink: $('#pink').value,
         art: $('#part').value, tag: $('#ptag').value, stock, active: $('#pa').checked } });
       closeModal(); render();
     } catch (e) { $('#pm').textContent = e.message; }
