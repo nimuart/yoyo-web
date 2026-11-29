@@ -202,3 +202,42 @@ img,svg{display:block;max-width:100%}
 .logo img{height:38px;width:auto;display:block}
 .ftr .logo img{height:56px;filter:invert(1);margin-bottom:6px}
 @media(max-width:700px){.logo img{height:32px}}
+
+/* 5 tallas (S a XXL) */
+.sizes{grid-template-columns:repeat(5,1fr)}
+
+/* guía de tallas con dibujo A/B */
+.sg{display:grid;grid-template-columns:120px 1fr;gap:16px;align-items:center;margin-top:12px}
+.sg-svg{width:100%;height:auto}
+.sg-table{width:100%;border-collapse:collapse;font-size:14px}
+.sg-table th{text-align:left;font-size:12px;color:var(--mut);font-weight:600;padding:4px 0}
+.sg-table td{padding:7px 0;border-top:1px solid var(--line)}
+@media(max-width:420px){.sg{grid-template-columns:1fr}.sg-svg{max-width:150px}}
+
+/* ===== efectos YO! YO! DOJO ===== */
+#root,.pdp{position:relative;z-index:1}
+.announce,.ftr{position:relative;z-index:2}
+.dojo-bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.dojo-rows{position:absolute;inset:-20% -30%;display:flex;flex-direction:column;justify-content:space-around;transform:rotate(-9deg);opacity:.07}
+.dojo-row,.dojo-marquee{display:flex;white-space:nowrap;will-change:transform}
+.dojo-row span{flex:none;font:900 clamp(64px,11vw,170px)/1 Inter,"Arial Black",sans-serif;letter-spacing:-.04em;color:transparent;-webkit-text-stroke:2px #111;padding-right:.3em}
+.dojo-sky{position:absolute;inset:0}
+.dojo-bolt{position:absolute;display:block;width:56px;opacity:0;pointer-events:none}
+.dojo-bolt svg{width:100%;height:auto;display:block}
+.dojo-sky .dojo-bolt svg{fill:#111;opacity:.22}
+
+.dojo-band{position:relative;z-index:1;margin-top:96px;background:#fff;overflow:hidden;border-top:1px solid var(--line)}
+.dojo-marquee{background:#111;color:#fff;padding:14px 0;font:900 clamp(18px,2.4vw,28px)/1 Inter,"Arial Black",sans-serif;letter-spacing:.02em;text-transform:uppercase}
+.dojo-marquee span{flex:none;padding-right:.6em}
+.dojo-marquee.rev{background:var(--acc)}
+.dojo-stage{position:relative;max-width:1100px;margin:auto;padding:64px 24px 48px;display:grid;place-items:center;cursor:pointer;perspective:800px;min-height:300px}
+.dojo-art{width:min(780px,92%);height:auto;display:block;user-select:none;-webkit-user-drag:none}
+.dojo-fallback{display:none;font:900 clamp(64px,13vw,180px)/.85 Inter,"Arial Black",sans-serif;letter-spacing:-.05em;text-align:center;color:#fff;-webkit-text-stroke:3px #111;text-shadow:8px 8px 0 #111;text-transform:uppercase}
+.no-art .dojo-art{display:none}.no-art .dojo-fallback{display:block}
+.dojo-stage .dojo-bolt{width:70px;fill:var(--acc)}
+.dojo-stage .dojo-bolt svg{fill:var(--acc)}
+.dojo-stage .s0{left:6%;top:14%}.dojo-stage .s1{right:8%;top:10%;transform:rotate(18deg)}
+.dojo-stage .s2{left:14%;bottom:18%;transform:rotate(-20deg)}.dojo-stage .s3{right:12%;bottom:22%;transform:rotate(12deg)}
+.dojo-tag{margin-top:24px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:13px;color:var(--mut);text-align:center}
+.dojo-band+#ftr .ftr{margin-top:0}
+@media (prefers-reduced-motion: reduce){.dojo-bolt{display:none}}

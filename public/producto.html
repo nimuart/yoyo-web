@@ -15,13 +15,13 @@
 <meta property="og:locale" content="es_CL">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261129b">
+<link rel="stylesheet" href="style.css?v=20261129c">
 </head>
 <body>
 <div id="hdr"></div>
 <main id="root"><p class="empty">Cargando…</p></main>
 <div id="ftr"></div>
-<script src="common.js?v=20261129b"></script>
+<script src="common.js?v=20261129c"></script>
 <script>
 (async () => {
   const { $, esc, clp, Cart, loadShop, tee, toast, openDrawer } = Y;
@@ -37,8 +37,18 @@
   let size = null;
 
   const sizes = Object.keys(p.stock);
+  const cm = (n) => String(n).replace('.', ',') + ' cm';
+  // Dibujo de la polera con las medidas A (ancho) y B (largo).
+  const SIZE_SVG = '<svg class="sg-svg" viewBox="0 0 240 230" aria-hidden="true">'
+    + '<path d="M78 14 L30 34 L6 86 L40 100 L52 80 L52 218 L188 218 L188 80 L200 100 L234 86 L210 34 L162 14 Q120 44 78 14 Z" fill="#f5f5f5" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/>'
+    + '<path d="M78 14 Q120 44 162 14" fill="none" stroke="#111" stroke-width="5"/>'
+    + '<g stroke="#ff4d1c" stroke-width="2.5" fill="#ff4d1c"><line x1="58" y1="104" x2="182" y2="104"/><path d="M52 104l9-5v10z M188 104l-9-5v10z" stroke="none"/>'
+    + '<line x1="128" y1="22" x2="128" y2="212"/><path d="M128 16l-5 9h10z M128 218l-5-9h10z" stroke="none"/></g>'
+    + '<g font-family="Inter,Arial,sans-serif" font-weight="800" font-size="16" fill="#ff4d1c"><text x="86" y="98">A</text><text x="134" y="164">B</text></g></svg>';
   const guide = (p.sizeGuide && p.sizeGuide.length)
-    ? '<table style="width:100%;margin-top:12px;border-collapse:collapse;text-align:left"><tr><th style="padding:6px 0">Talla</th><th>Largo</th><th>Ancho</th></tr>' + p.sizeGuide.map((g) => '<tr style="border-top:1px solid #e5e5e5"><td style="padding:8px 0"><b>' + esc(g.size) + '</b></td><td>' + g.largo + ' cm</td><td>' + g.ancho + ' cm</td></tr>').join('') + '</table><p style="font-size:13px">Medidas de la prenda en centímetros (largo desde el hombro, ancho de axila a axila).</p>'
+    ? '<div class="sg">' + SIZE_SVG + '<table class="sg-table"><tr><th>Talla</th><th>Ancho (A)</th><th>Largo (B)</th></tr>'
+      + p.sizeGuide.map((g) => '<tr><td><b>' + esc(g.size) + '</b></td><td>' + cm(g.ancho) + '</td><td>' + cm(g.largo) + '</td></tr>').join('')
+      + '</table></div><p style="font-size:13px">Medidas de la prenda en centímetros. A: ancho de axila a axila. B: largo desde el hombro hasta el borde inferior. Para elegir, compara con una polera que te quede bien.</p>'
     : '<p>Si dudas, elige tu talla habitual: el corte es holgado.</p>';
   const inCart = (s) => Cart.get().filter((l) => l.id === p.id && l.size === s).reduce((n, l) => n + l.qty, 0);
 
@@ -79,5 +89,8 @@
   });
 })();
 </script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
+<script src="dojo-fx.js?v=20261129c" defer></script>
 </body>
 </html>
