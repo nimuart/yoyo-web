@@ -2,3 +2,4 @@ dev-server.js
 data
 .env
 .env.local
+public/img/Recolor-*
