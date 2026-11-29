@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml"><meta name="theme-color" content="#111111">
+<link rel="icon" href="/favicon.png" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="theme-color" content="#111111">
 <meta name="robots" content="noindex,nofollow">
 <title>Panel — YOYO</title>
 <style>
@@ -74,7 +74,7 @@ function renderLogin(msg = '') {
 }
 
 function shell() {
-  $('#app').innerHTML = `<header><b>YOYO</b><nav>${[['resumen', 'Resumen'], ['pedidos', 'Pedidos'], ['productos', 'Productos'], ['codigos', 'Descuentos']].map(([k, v]) => `<button data-t="${k}" class="${tab === k ? 'on' : ''}">${v}</button>`).join('')}</nav>
+  $('#app').innerHTML = `<header><img src="/img/logo.png" alt="YOYO" style="height:30px;width:auto;filter:invert(1)"><nav>${[['resumen', 'Resumen'], ['pedidos', 'Pedidos'], ['productos', 'Productos'], ['codigos', 'Descuentos']].map(([k, v]) => `<button data-t="${k}" class="${tab === k ? 'on' : ''}">${v}</button>`).join('')}</nav>
     <a href="/" target="_blank" style="color:#bbb">Ver tienda ↗</a><button class="out" id="lo">Salir</button></header><main id="main"></main>
     <div class="modal" id="modal"><div id="mbody"></div></div>`;
   document.querySelectorAll('nav button').forEach((b) => b.onclick = () => { tab = b.dataset.t; shell(); render(); });

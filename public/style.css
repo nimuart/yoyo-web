@@ -196,3 +196,9 @@ img,svg{display:block;max-width:100%}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .terms-note{font-size:13px;color:var(--mut);text-align:center;margin-top:10px}.terms-note a{text-decoration:underline}
 .ftr .made{color:#a8a8aa}
+
+/* logo (imagen) */
+.logo{display:inline-flex;align-items:center;line-height:0}
+.logo img{height:38px;width:auto;display:block}
+.ftr .logo img{height:56px;filter:invert(1);margin-bottom:6px}
+@media(max-width:700px){.logo img{height:32px}}

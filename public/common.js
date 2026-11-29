@@ -85,7 +85,7 @@
     if (hdr) hdr.innerHTML = `
       <div class="announce">Envío gratis en compras sobre ${clp(FREE_OVER)} · Despachamos a todo Chile</div>
       <header class="hdr"><div class="hdr-in">
-        <a class="logo" href="/" aria-label="YOYO inicio">YOYO</a>
+        <a class="logo" href="/" aria-label="YOYO inicio"><img src="/img/logo.png" alt="YOYO" width="429" height="160"></a>
         <nav class="nav"><a href="/pedido.html">Seguir pedido</a></nav>
         <div class="hdr-r"><a class="icon-btn" href="/pedido.html" aria-label="Seguir pedido">${SEARCH}</a>
           <button class="icon-btn" id="openCart" aria-label="Abrir carrito">${BAG}<span class="badge" id="cartBadge"></span></button></div>
@@ -93,7 +93,7 @@
     const ftr = $('#ftr');
     if (ftr) ftr.innerHTML = `
       <footer class="ftr"><div class="ftr-in">
-        <div><div class="logo">YOYO</div><p>Poleras de algodón pesado, diseñadas y estampadas en Chile. Un proyecto de elbugui.</p></div>
+        <div><div class="logo"><img src="/img/logo.png" alt="YOYO" width="429" height="160" loading="lazy"></div><p>Poleras de algodón pesado, diseñadas y estampadas en Chile. Un proyecto de elbugui.</p></div>
         <div><h4>Tienda</h4><a href="/">Comprar</a><a href="/pedido.html">Seguir mi pedido</a><a href="/contacto.html">Contacto</a></div>
         <div><h4>Ayuda</h4><a href="/cambios.html">Cambios y devoluciones</a><a href="/terminos.html#envios">Envíos</a><a href="/pedido.html">Estado del pedido</a></div>
         <div><h4>Legal</h4><a href="/terminos.html">Términos y condiciones</a><a href="/privacidad.html">Política de privacidad</a><p>Pagos procesados por Mercado Pago.</p></div>
