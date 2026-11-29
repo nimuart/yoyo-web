@@ -4,7 +4,7 @@ Mientras `MP_ACCESS_TOKEN` sea de **prueba**, ninguna compra mueve dinero real.
 
 ## Configuración hecha (29-11-2026, vía MCP de Mercado Pago)
 - **Aplicación:** Yoyoshop (ID `7316945407986524`), producto Checkout Pro.
-- **Webhook** (pruebas y producción): `https://yoyo-web-theta.vercel.app/api/webhook`
+- **Webhook** (pruebas y producción): `https://tienda.elbugui.com/api/webhook`
   - Temas: `payment` (pagos) y `topic_chargebacks_wh` (contracargos).
   - La **clave secreta** se ve en: Mercado Pago Developers → Yoyoshop → Webhooks.
     Cópiala en Vercel como `MP_WEBHOOK_SECRET` (Production) y vuelve a desplegar.

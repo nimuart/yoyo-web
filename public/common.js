@@ -130,12 +130,14 @@
     const n = Cart.count(); const badge = $('#cartBadge'); if (badge) { badge.textContent = n || ''; badge.dataset.n = n; }
     const body = $('#drBody'); if (!body) return;
     let shop; try { shop = await loadShop(); } catch { body.innerHTML = '<p class="empty">No se pudo cargar el carrito.</p>'; return; }
-    const cart = Cart.get().filter((l) => shop.products.some((p) => p.id === l.id));
+    // Se conserva el índice real del carrito (i): si un producto ya no está en el catálogo y se oculta,
+    // los botones +/−/Eliminar seguirían apuntando a otra línea.
+    const cart = Cart.get().map((l, i) => ({ ...l, i })).filter((l) => shop.products.some((p) => p.id === l.id));
     if (!cart.length) {
       body.innerHTML = '<div class="empty"><b>Tu carrito está vacío</b>Agrega una polera para comenzar.</div>';
       $('#drFoot').innerHTML = '<a class="btn block" href="/">Volver al producto</a>'; return;
     }
-    body.innerHTML = cart.map((l, i) => lineHtml(shop, l, i)).join('');
+    body.innerHTML = cart.map((l) => lineHtml(shop, l, l.i)).join('');
     const sub = cart.reduce((s, l) => s + priceOf(shop, l), 0);
     $('#drFoot').innerHTML = `<div class="row-s big"><span>Subtotal</span><span>${clp(sub)}</span></div>
       <a class="btn block" href="/checkout.html">Finalizar compra</a><a class="btn ghost block" href="/carrito.html">Ver carrito</a>`;

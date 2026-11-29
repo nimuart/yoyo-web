@@ -4,28 +4,28 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<link rel="icon" href="/favicon.png" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="theme-color" content="#111111">
+<link rel="icon" href="/favicon.png?v=2" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="theme-color" content="#111111">
 <title>Carrito — YOYO</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261129g">
+<link rel="stylesheet" href="style.css?v=20261129j">
 </head>
 <body>
 <div id="hdr"></div>
 <div class="page"><h1>Carrito</h1>
   <div class="two"><div id="lines"></div><aside class="sum" id="sum"></aside></div></div>
 <div id="ftr"></div>
-<script src="common.js?v=20261129f"></script>
+<script src="common.js?v=20261129j"></script>
 <script>
 (async () => {
   const { $, clp, Cart, loadShop, lineHtml } = Y;
   let shop; try { shop = await loadShop(); } catch { $('#lines').innerHTML = '<p class="empty">No se pudo cargar el carrito.</p>'; return; }
   function draw() {
-    const cart = Cart.get().filter((l) => shop.products.some((p) => p.id === l.id));
+    const cart = Cart.get().map((l, i) => ({ ...l, i })).filter((l) => shop.products.some((p) => p.id === l.id));
     if (!cart.length) {
       $('#lines').innerHTML = '<div class="empty"><b>Tu carrito está vacío</b>Agrega una polera para comenzar.</div>';
       $('#sum').innerHTML = '<a class="btn block" href="/">Volver al producto</a>'; return;
     }
-    $('#lines').innerHTML = cart.map((l, i) => lineHtml(shop, l, i)).join('');
+    $('#lines').innerHTML = cart.map((l) => lineHtml(shop, l, l.i)).join('');
     const sub = cart.reduce((s, l) => s + shop.products.find((p) => p.id === l.id).price * l.qty, 0);
     $('#sum').innerHTML = `<h2>Resumen</h2><div class="row-s"><span>Subtotal</span><span>${clp(sub)}</span></div>
       <div class="row-s"><span>Envío</span><span>Se calcula en el pago</span></div><hr>

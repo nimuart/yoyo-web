@@ -8,6 +8,11 @@ Marca cada casilla cuando la termines (cambia `[ ]` por `[x]`).
 > (el de Google Chrome, Bitwarden o 1Password) con el nombre de la variable como título.
 > Si pierdes una clave, no pasa nada: se genera otra nueva en el mismo lugar.
 
+> **Ojo:** el repositorio de la tienda es **público** en GitHub. Nada de datos personales
+> (tu correo, teléfono, dirección o RUT) en estos archivos: los correos y teléfonos van en
+> variables de Vercel, no en el código. Si prefieres, el repositorio se puede pasar a privado
+> en GitHub → Settings → General → *Change repository visibility*; la tienda sigue publicándose igual.
+
 ---
 
 ## Cómo se agrega una variable en Vercel (sirve para todas)
@@ -63,7 +68,7 @@ Sirve para que nadie pueda mandarle avisos falsos de pago a la tienda.
 
 1. Entra a **https://www.mercadopago.cl/developers/panel/app** → aplicación **Yoyoshop**.
 2. Menú izquierdo: **Webhooks** → **Configurar notificaciones**.
-3. Revisa que la URL sea **`https://yoyo-web-theta.vercel.app/api/webhook`** y que esté marcado
+3. Revisa que la URL sea **`https://tienda.elbugui.com/api/webhook`** y que esté marcado
    el evento **Pagos**. Guarda si cambiaste algo.
 4. En esa misma pantalla aparece la **Clave secreta** (tapada). Clic en el ojo → copiar.
 5. En Vercel agrégala como: **`MP_WEBHOOK_SECRET`**.
@@ -71,10 +76,26 @@ Sirve para que nadie pueda mandarle avisos falsos de pago a la tienda.
 Ojo: cuando pases MercadoPago a producción (paso 9), la clave secreta puede ser otra.
 Revisa esta misma pantalla en el modo **Productivo** y, si cambió, reemplázala en Vercel.
 
-## 4. Dirección de la web — [x] (la puse yo)
+**Importante:** mientras no haya ninguna clave, la tienda acepta los avisos y consulta cada pago
+directo a Mercado Pago (seguro, pero más lento). En cuanto pongas `MP_WEBHOOK_SECRET_LIVE`,
+los avisos del **modo prueba** se van a rechazar por firma, salvo que también agregues
+`MP_WEBHOOK_SECRET_TEST`. No es grave (las compras de prueba igual se confirman cuando el
+comprador vuelve a la tienda), pero si vas a seguir probando, agrega las dos.
 
-En Vercel agrega **`PUBLIC_BASE_URL`** = `https://yoyo-web-theta.vercel.app`
-(esta no es secreta; si quieres la pongo yo). Cuando tengas dominio propio, la cambias por ese.
+## 4. Dirección de la web — [ ] ACTUALIZAR AL DOMINIO NUEVO
+
+La tienda ya responde en **https://tienda.elbugui.com** y todo el sitio apunta ahí
+(canonical, redes sociales, sitemap). Falta avisarle lo mismo a Vercel y a MercadoPago:
+
+1. Vercel → yoyo-web → Settings → Environment Variables → **`PUBLIC_BASE_URL`** =
+   `https://tienda.elbugui.com` (sin barra al final). Es la dirección con la que se arman
+   el link "seguir mi pedido" de los correos y la vuelta desde MercadoPago.
+2. MercadoPago → Yoyoshop → Webhooks → cambiar la URL a
+   **`https://tienda.elbugui.com/api/webhook`** (en los dos modos, prueba y productivo).
+3. Vercel → Deployments → el último → `⋯` → **Redeploy**, para que tome la variable nueva.
+
+Mientras `PUBLIC_BASE_URL` siga en la dirección vieja de Vercel, la tienda **funciona igual**,
+pero los correos y la vuelta del pago mandan al cliente a `yoyo-web-theta.vercel.app`.
 
 ## 5. Quiénes entran al panel de admin — [x]
 
@@ -106,21 +127,25 @@ La clave de Resend se pegó en el chat, así que conviene cambiarla:
 ## 7. Blue Express — [ ] (por ahora manual)
 
 Blue Express no tiene una API pública documentada. Hay que pedírsela:
-- Escribir a **pyme.integrado@blue.cl** pidiendo: documentación de la API para crear envíos,
-  credenciales (API key) y el link de seguimiento para clientes.
-  (Si quieres, te redacto el correo.)
+- El correo ya está redactado, listo para copiar y pegar, en **[docs/BLUE-EXPRESS.md](BLUE-EXPRESS.md)**
+  (ahí también está el paso a paso para despachar a mano desde el panel).
+- Va a **pyme.integrado@blue.cl**: documentación de la API para crear envíos,
+  credenciales (API key), tarifas y el link de seguimiento para clientes.
 - Mientras tanto, el panel ya sirve para despachar a mano: exporta el CSV de envíos,
   copia los datos de cada pedido y pega el número de seguimiento en el pedido.
 - Cuando tengas el link de seguimiento, va en Vercel como **`BLUEX_TRACKING_URL`**
   (con `{code}` donde va el número, ej. `https://…/seguimiento?n={code}`).
 
-## 8. Dominio propio (opcional, recomendado antes de vender) — [ ]
+## 8. Dominio propio — [x] conectado, falta el correo
 
-1. Compra el dominio (por ejemplo en **nic.cl** si es `.cl`).
-2. En Vercel → yoyo-web → **Settings → Domains** → agregarlo y seguir las instrucciones DNS.
-3. En **resend.com → Domains** → agregar el dominio y copiar los registros DNS que pide.
-   Así los correos salen desde `pedidos@tudominio.cl` y no caen en spam.
-4. Cambiar `PUBLIC_BASE_URL` al dominio nuevo y la URL del webhook en MercadoPago.
+`tienda.elbugui.com` ya está conectado en Vercel y responde por https.
+
+Lo que queda:
+1. El paso 4 de arriba (`PUBLIC_BASE_URL` y la URL del webhook).
+2. En **resend.com → Domains** → agregar `elbugui.com` y copiar los registros DNS que pide.
+   Así los correos salen desde `pedidos@elbugui.com` en vez de `onboarding@resend.dev`
+   (que solo puede escribirte a ti) y no caen en spam. Después, en Vercel, cambiar
+   **`RESEND_FROM`** a `YOYO <pedidos@elbugui.com>`.
 
 ## 9. MercadoPago en modo real — [ ]
 
@@ -132,7 +157,7 @@ Pasos (puedes hacer 1–3 ya; el modo sigue en Prueba hasta que tú lo cambies):
 1. MercadoPago → Yoyoshop → **Producción → Credenciales de producción** → copia el **Access Token** (`APP_USR-…`).
    En Vercel agrégalo como **`MP_ACCESS_TOKEN_LIVE`** (NO reemplaces `MP_ACCESS_TOKEN`: ese queda para prueba).
 2. MercadoPago → Yoyoshop → **Webhooks** (en modo productivo) → URL
-   `https://yoyo-web-theta.vercel.app/api/webhook`, evento **Pagos**, guardar → copia la **clave secreta**.
+   `https://tienda.elbugui.com/api/webhook`, evento **Pagos**, guardar → copia la **clave secreta**.
    En Vercel agrégala como **`MP_WEBHOOK_SECRET_LIVE`**.
 3. Vercel → Deployments → el último → `⋯` → **Redeploy** (o haz un push).
 4. El día que quieras vender: panel → Ajustes → **Real** → confirmar.
@@ -154,7 +179,7 @@ token real, no suman en las ventas del Resumen.
 | `MP_ACCESS_TOKEN` | MercadoPago → Yoyoshop → Credenciales de **prueba** | ✅ |
 | `MP_ACCESS_TOKEN_LIVE` | MercadoPago → Yoyoshop → Credenciales de **producción** | ⬜ |
 | `MP_WEBHOOK_SECRET_LIVE` | MercadoPago → Yoyoshop → Webhooks (productivo) → Clave secreta | ⬜ |
-| `PUBLIC_BASE_URL` | `https://yoyo-web-theta.vercel.app` | ✅ |
+| `PUBLIC_BASE_URL` | `https://tienda.elbugui.com` | ✅ |
 | `RESEND_API_KEY` | resend.com → API Keys | ✅ |
 | `OWNER_EMAIL` | tu correo para avisos de ventas | ✅ |
 | `ADMIN_EMAILS` | correo(s) dueño(s) del panel | ✅ |

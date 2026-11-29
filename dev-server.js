@@ -10,12 +10,21 @@ if (!process.env.NO_DOTENV) try {
   }
 } catch {}
 
+// Mismas cabeceras de seguridad que en producción (se leen de vercel.json para no repetirlas).
+const SEC_HEADERS = (() => {
+  try {
+    const v = JSON.parse(fs.readFileSync(path.join(__dirname, 'vercel.json'), 'utf8'));
+    return (v.headers || []).filter((h) => h.source === '/(.*)').flatMap((h) => h.headers || []);
+  } catch { return []; }
+})();
+
 const PORT = process.env.PORT || 3000;
 const PUB = path.join(__dirname, 'public');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg' };
 
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
+  for (const h of SEC_HEADERS) if (h.key !== 'Strict-Transport-Security') res.setHeader(h.key, h.value); // HSTS solo tiene sentido en https
   // El panel solo abre desde este computador (no a través del link público/túnel).
   const local = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(String(req.headers.host || ''));
   if (!local && !process.env.ALLOW_REMOTE_ADMIN && (url.pathname === '/admin.html' || url.pathname === '/api/admin')) { res.statusCode = 404; return res.end('404'); }

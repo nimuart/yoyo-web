@@ -73,7 +73,8 @@ module.exports = async (req, res) => {
         ...(customer.rut && { identification: { type: 'RUT', number: customer.rut.replace(/[^0-9kK-]/g, '') } }),
         ...(address.street && { address: { street_name: address.street.slice(0, 100) } }),
       },
-      back_urls: { success: `${base}/success.html`, failure: `${base}/failure.html?ref=${ref}`, pending: `${base}/success.html` },
+      // Siempre con ref: si Mercado Pago no devolviera external_reference, la página de gracias igual sabe qué pedido es.
+      back_urls: { success: `${base}/success.html?ref=${ref}`, failure: `${base}/failure.html?ref=${ref}`, pending: `${base}/success.html?ref=${ref}` },
       statement_descriptor: 'YOYO',
       // El link de pago vence en 24 h y los pagos en efectivo deben hacerse en 3 días: evita pedidos colgando.
       expires: true, expiration_date_from: iso(-60 * 1000), expiration_date_to: iso(24 * 3600 * 1000),

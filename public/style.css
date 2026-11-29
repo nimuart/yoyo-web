@@ -114,11 +114,12 @@ img,svg{display:block;max-width:100%}
 .buy .desc{color:#3b3b3d;margin-bottom:24px}
 .sz-h{display:flex;justify-content:space-between;font-weight:600;margin-bottom:10px}
 .sz-h a{color:var(--mut);font-weight:500;text-decoration:underline;font-size:14px}
-.sizes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.sizes{display:grid;grid-template-columns:repeat(auto-fit,minmax(58px,1fr));gap:8px;margin-bottom:12px}
 .sizes button{padding:16px 0;border:1px solid #cacacb;background:#fff;border-radius:8px;font-weight:600}
 .sizes button:hover:not(:disabled){border-color:var(--ink)}
 .sizes button.on{border:2px solid var(--ink)}
 .sizes button:disabled{color:#c0c0c2;background:var(--grey);text-decoration:line-through;cursor:not-allowed}
+.sg-out{color:#a0a0a2;font-weight:600;text-transform:uppercase;letter-spacing:.5px;font-size:11px}
 .hint{font-size:14px;min-height:20px;margin-bottom:12px;color:var(--err)}.hint.warn{color:var(--acc)}
 .acc{border-top:1px solid var(--line);margin-top:28px}
 .acc details{border-bottom:1px solid var(--line);padding:18px 0}
@@ -217,39 +218,33 @@ img,svg{display:block;max-width:100%}
 /* ===== efectos YO! YO! DOJO ===== */
 #root,.pdp{position:relative;z-index:1}
 .announce,.ftr{position:relative;z-index:2}
-.dojo-bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
-.dojo-rows{position:absolute;inset:-20% -30%;display:flex;flex-direction:column;justify-content:space-around;transform:rotate(-9deg);opacity:.07}
-.dojo-row,.dojo-marquee{display:flex;white-space:nowrap;will-change:transform}
-.dojo-row span{flex:none;font:900 clamp(64px,11vw,170px)/1 Inter,"Arial Black",sans-serif;letter-spacing:-.04em;color:transparent;-webkit-text-stroke:2px #111;padding-right:.3em}
-.dojo-sky{position:absolute;inset:0}
+.dojo-marquee{display:flex;white-space:nowrap;will-change:transform}
 .dojo-bolt{position:absolute;display:block;width:56px;opacity:0;pointer-events:none}
 .dojo-bolt svg{width:100%;height:auto;display:block}
-.dojo-sky .dojo-bolt svg{fill:#111;opacity:.22}
 
 .dojo-band{position:relative;z-index:1;margin-top:96px;background:#fff;overflow:hidden;border-top:1px solid var(--line)}
 .dojo-marquee{background:#111;color:#fff;padding:14px 0;font:900 clamp(18px,2.4vw,28px)/1 Inter,"Arial Black",sans-serif;letter-spacing:.02em;text-transform:uppercase}
 .dojo-marquee span{flex:none;padding-right:.6em}
 .dojo-marquee.rev{background:var(--acc)}
-.dojo-stage{position:relative;max-width:1100px;margin:auto;padding:64px 24px 48px;display:grid;place-items:center;cursor:pointer;perspective:800px;min-height:300px}
-.dojo-art{width:min(780px,92%);height:auto;display:block;user-select:none;-webkit-user-drag:none}
-.dojo-fallback{display:none;font:900 clamp(64px,13vw,180px)/.85 Inter,"Arial Black",sans-serif;letter-spacing:-.05em;text-align:center;color:#fff;-webkit-text-stroke:3px #111;text-shadow:8px 8px 0 #111;text-transform:uppercase}
-.no-art .dojo-art{display:none}.no-art .dojo-fallback{display:block}
-.dojo-stage .dojo-bolt{width:70px;fill:var(--acc)}
-.dojo-stage .dojo-bolt svg{fill:var(--acc)}
-.dojo-stage .s0{left:6%;top:14%}.dojo-stage .s1{right:8%;top:10%;transform:rotate(18deg)}
-.dojo-stage .s2{left:14%;bottom:18%;transform:rotate(-20deg)}.dojo-stage .s3{right:12%;bottom:22%;transform:rotate(12deg)}
-.dojo-tag{margin-top:24px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:13px;color:var(--mut);text-align:center}
+.home-stage .dojo-bolt{width:70px}
+.home-stage .dojo-bolt svg{fill:var(--acc)}
+.home-stage .s0{left:2%;top:6%}.home-stage .s1{right:3%;top:2%;transform:rotate(18deg)}
+.home-stage .s2{left:7%;bottom:10%;transform:rotate(-20deg)}.home-stage .s3{right:6%;bottom:14%;transform:rotate(12deg)}
+/* En pantallas chicas el arte ocupa todo el ancho: los rayos quedarían encima, así que no se muestran. */
+@media (max-width:760px){.home-stage .dojo-bolt{display:none}}
 .dojo-band+#ftr .ftr{margin-top:0}
 @media (prefers-reduced-motion: reduce){.dojo-bolt{display:none}}
 
 /* ===== portada (index) ===== */
-.home-hero{max-width:1100px;margin:auto;padding:48px 24px 0;text-align:center}
+/* overflow: el rebote de entrada agranda el arte un instante; sin esto aparece una barra horizontal. */
+.home-hero{max-width:1100px;margin:auto;padding:48px 24px 0;text-align:center;overflow:hidden}
 .home-bugui{max-width:1100px;margin:28px auto 0;padding:0 24px}
 .home-bugui img{width:100%;height:auto;aspect-ratio:2.2/1;object-fit:cover;object-position:center 55%;border-radius:20px;display:block}
 @media(max-width:700px){.home-bugui img{aspect-ratio:4/3;object-position:56% 55%;border-radius:14px}}
 .sec-first{padding-top:40px}
 .sec-center{justify-content:center;text-align:center}.sec-center h2{font-size:clamp(20px,3vw,32px);letter-spacing:-.02em;text-wrap:balance}
-.home-art{width:min(820px,100%);height:auto;margin:8px auto 18px;display:block}
+.home-stage{position:relative;max-width:1100px;margin:8px auto 18px;display:grid;place-items:center;cursor:pointer;perspective:800px}
+.home-art{width:min(820px,100%);height:auto;display:block;user-select:none;-webkit-user-drag:none}
 .home-sub{font-size:clamp(17px,2vw,21px);color:#3b3b3d;max-width:560px;margin:0 auto 26px}
 .home-cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
 .feature{display:grid;grid-template-columns:1.3fr 1fr;gap:12px}

@@ -125,3 +125,26 @@ test('seguimiento de pedido: exige el email correcto', async () => {
   const r = await call(order, { query: { ref: 'YOYO-NOEXISTE', email: 'a@b.cl' }, ip: '10.7.0.1' });
   assert.equal(r.statusCode, 404);
 });
+
+test('seguimiento de pedido: entrega el pedido al dueño del email y nada sin email', async () => {
+  const store = require('../lib/store');
+  await store.put('orders', 'YOYO-SEGUIR1', {
+    ref: 'YOYO-SEGUIR1', status: 'paid', items: [{ id: 'yoyo-dojo', size: 'M', qty: 1, price: 15990, name: 'Polera' }],
+    subtotal: 15990, discount: 0, shippingMethod: 'standard', shippingCost: 3990, total: 19980,
+    customer: { name: 'Ana', email: 'ana@test.cl' }, address: { street: 'Calle 1', comuna: 'Ñuñoa', region: 'Metropolitana de Santiago' },
+    createdAt: new Date().toISOString(),
+  });
+  const ok = await call(order, { query: { ref: 'yoyo-seguir1', email: 'ANA@test.cl' }, ip: '10.7.1.1' });
+  assert.equal(ok.statusCode, 200);
+  assert.equal(ok.body.order.ref, 'YOYO-SEGUIR1');
+  assert.equal(ok.body.order.address.comuna, 'Ñuñoa');
+  // Sin email no se entrega nada, aunque el número de pedido sea correcto.
+  assert.equal((await call(order, { query: { ref: 'YOYO-SEGUIR1' }, ip: '10.7.1.2' })).statusCode, 404);
+});
+
+test('seguimiento de pedido: un pedido sin datos de cliente nunca se entrega, y solo responde a GET', async () => {
+  const store = require('../lib/store');
+  await store.put('orders', 'YOYO-SINCLI', { ref: 'YOYO-SINCLI', status: 'pending', items: [], total: 0, createdAt: new Date().toISOString() });
+  assert.equal((await call(order, { query: { ref: 'YOYO-SINCLI', email: 'ana@test.cl' }, ip: '10.7.2.1' })).statusCode, 404);
+  assert.equal((await call(order, { method: 'POST', query: { ref: 'YOYO-SINCLI', email: 'ana@test.cl' }, ip: '10.7.2.2' })).statusCode, 405);
+});
