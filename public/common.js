@@ -3,7 +3,6 @@
   const $ = (s, r = document) => r.querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const clp = (n) => '$' + Math.round(n).toLocaleString('es-CL');
-  const FREE_OVER = 50000;
 
   /* ---------- carrito (localStorage) ---------- */
   const Cart = {
@@ -83,9 +82,9 @@
   function mountChrome() {
     const hdr = $('#hdr');
     if (hdr) hdr.innerHTML = `
-      <div class="announce">Envío gratis en compras sobre ${clp(FREE_OVER)} · Despachamos a todo Chile</div>
+      <div class="announce">Despachamos a todo Chile</div>
       <header class="hdr"><div class="hdr-in">
-        <a class="logo" href="/" aria-label="YOYO inicio"><img src="/img/logo.png" alt="YOYO" width="429" height="160"></a>
+        <a class="logo" href="/" aria-label="YOYO inicio"><img src="/img/bugui-logo.png" alt="elbugui" width="410" height="410"></a>
         <nav class="nav"><a href="/pedido.html">Seguir pedido</a></nav>
         <div class="hdr-r"><a class="icon-btn" href="/pedido.html" aria-label="Seguir pedido">${SEARCH}</a>
           <button class="icon-btn" id="openCart" aria-label="Abrir carrito">${BAG}<span class="badge" id="cartBadge"></span></button></div>
@@ -138,9 +137,7 @@
     }
     body.innerHTML = cart.map((l, i) => lineHtml(shop, l, i)).join('');
     const sub = cart.reduce((s, l) => s + priceOf(shop, l), 0);
-    const left = FREE_OVER - sub;
-    $('#drFoot').innerHTML = `${left > 0 ? `<p class="hint warn" style="margin:0">Te faltan ${clp(left)} para envío gratis</p>` : '<p class="hint" style="margin:0;color:var(--ok)">¡Tienes envío gratis!</p>'}
-      <div class="row-s big"><span>Subtotal</span><span>${clp(sub)}</span></div>
+    $('#drFoot').innerHTML = `<div class="row-s big"><span>Subtotal</span><span>${clp(sub)}</span></div>
       <a class="btn block" href="/checkout.html">Finalizar compra</a><a class="btn ghost block" href="/carrito.html">Ver carrito</a>`;
   }
 
@@ -155,5 +152,5 @@
 
   document.addEventListener('DOMContentLoaded', () => { mountChrome(); refresh(); });
 
-  window.Y = { $, esc, clp, Cart, loadShop, tee, toast, openDrawer, lineHtml, FREE_OVER };
+  window.Y = { $, esc, clp, Cart, loadShop, tee, toast, openDrawer, lineHtml };
 })();

@@ -7,7 +7,7 @@
 <link rel="icon" href="/favicon.png" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="theme-color" content="#111111">
 <title>Finalizar compra — YOYO</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261129d">
+<link rel="stylesheet" href="style.css?v=20261129f">
 </head>
 <body>
 <div id="hdr"></div>
@@ -49,7 +49,7 @@
   </form>
 </div>
 <div id="ftr"></div>
-<script src="common.js?v=20261129d"></script>
+<script src="common.js?v=20261129f"></script>
 <script>
 (async () => {
   const { $, esc, clp, Cart, loadShop, tee } = Y;
@@ -66,13 +66,13 @@
   $('#mini').innerHTML = cart.map((l) => { const p = shop.products.find((x) => x.id === l.id);
     return `<div class="mini"><div class="th">${tee(p)}<span class="q">${l.qty}</span></div><div><b>${esc(p.name)}</b><small>Talla ${esc(l.size)}</small></div><span>${clp(p.price * l.qty)}</span></div>`; }).join('');
 
-  const shipCost = () => { const m = shop.shipping.find((s) => s.id === method); return m.freeOver && sub - discount >= m.freeOver ? 0 : m.price; };
+  const shipCost = () => { const m = shop.shipping.find((s) => s.id === method); return m.price; };
   function totals() {
     $('#sSub').textContent = clp(sub);
     $('#rDisc').hidden = !discount; $('#sDisc').textContent = '−' + clp(discount);
     const c = shipCost(); $('#sShip').textContent = c ? clp(c) : 'Gratis'; $('#sTot').textContent = clp(sub - discount + c);
     $('#addr').hidden = method === 'pickup';
-    $('#ship').innerHTML = shop.shipping.map((s) => { const c2 = s.freeOver && sub - discount >= s.freeOver ? 0 : s.price;
+    $('#ship').innerHTML = shop.shipping.map((s) => { const c2 = s.price;
       return `<label class="opt"><input type="radio" name="ship" value="${s.id}" ${s.id === method ? 'checked' : ''}><div><b>${esc(s.name)}</b><small>${esc(s.desc)}</small></div><span class="p">${c2 ? clp(c2) : 'Gratis'}</span></label>`; }).join('');
   }
   totals();

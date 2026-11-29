@@ -7,14 +7,14 @@
 <link rel="icon" href="/favicon.png" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="theme-color" content="#111111">
 <title>Carrito — YOYO</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261129d">
+<link rel="stylesheet" href="style.css?v=20261129f">
 </head>
 <body>
 <div id="hdr"></div>
 <div class="page"><h1>Carrito</h1>
   <div class="two"><div id="lines"></div><aside class="sum" id="sum"></aside></div></div>
 <div id="ftr"></div>
-<script src="common.js?v=20261129d"></script>
+<script src="common.js?v=20261129f"></script>
 <script>
 (async () => {
   const { $, clp, Cart, loadShop, lineHtml } = Y;
@@ -27,11 +27,9 @@
     }
     $('#lines').innerHTML = cart.map((l, i) => lineHtml(shop, l, i)).join('');
     const sub = cart.reduce((s, l) => s + shop.products.find((p) => p.id === l.id).price * l.qty, 0);
-    const left = Y.FREE_OVER - sub;
     $('#sum').innerHTML = `<h2>Resumen</h2><div class="row-s"><span>Subtotal</span><span>${clp(sub)}</span></div>
-      <div class="row-s"><span>Envío</span><span>${left <= 0 ? 'Gratis' : 'Se calcula en el pago'}</span></div><hr>
+      <div class="row-s"><span>Envío</span><span>Se calcula en el pago</span></div><hr>
       <div class="row-s big"><span>Total</span><span>${clp(sub)}</span></div>
-      ${left > 0 ? `<p class="hint warn" style="margin-top:10px">Te faltan ${clp(left)} para envío gratis</p>` : ''}
       <a class="btn block" href="/checkout.html" style="margin-top:14px">Ir a pagar</a>
       <div class="secure">🔒 Pago seguro con Mercado Pago</div>`;
   }

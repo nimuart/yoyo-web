@@ -15,13 +15,13 @@
 <meta property="og:locale" content="es_CL">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261129d">
+<link rel="stylesheet" href="style.css?v=20261129f">
 </head>
 <body>
 <div id="hdr"></div>
 <main id="root"><p class="empty">Cargando…</p></main>
 <div id="ftr"></div>
-<script src="common.js?v=20261129d"></script>
+<script src="common.js?v=20261129f"></script>
 <script>
 (async () => {
   const { $, esc, clp, Cart, loadShop, tee, toast, openDrawer } = Y;
@@ -66,7 +66,7 @@
       <div class="acc">
         <details open><summary>Detalles del producto</summary><ul>${p.details.map((d) => `<li>${esc(d)}</li>`).join('')}</ul></details>
         <details id="guia"><summary>Guía de tallas</summary>${guide}</details>
-        <details><summary>Envíos y cambios</summary><p>Despachamos a todo Chile en 3–5 días hábiles. Envío gratis sobre ${clp(Y.FREE_OVER)}. Tienes 30 días para cambiar tu talla.</p></details>
+        <details><summary>Envíos y cambios</summary><p>Despachamos a todo Chile en 3–5 días hábiles. Tienes 30 días para cambiar tu talla.</p></details>
       </div>
     </div></div>`;
 

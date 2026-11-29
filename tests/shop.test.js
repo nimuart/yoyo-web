@@ -53,12 +53,12 @@ test('código inválido se rechaza', async () => {
   await assert.rejects(shop.quote({ items: [{ id: ID, size: 'XL', qty: 1 }], code: 'FALSO' }), /Código inválido/);
 });
 
-test('envío: estándar con costo, gratis sobre $50.000, express y retiro', async () => {
+test('envío: estándar y express con costo fijo (sin envío gratis) y retiro gratis', async () => {
   const one = await shop.quote({ items: [{ id: ID, size: 'M', qty: 1 }], shipping: 'standard' });
   assert.equal(one.shippingCost, 3990);
   const four = await shop.quote({ items: [{ id: ID, size: 'M', qty: 4 }], shipping: 'standard' });
   assert.equal(four.subtotal, 63960);
-  assert.equal(four.shippingCost, 0);
+  assert.equal(four.shippingCost, 3990); // ya no hay envío gratis por monto
   const exp = await shop.quote({ items: [{ id: ID, size: 'M', qty: 4 }], shipping: 'express' });
   assert.equal(exp.shippingCost, 6990);
   await assert.rejects(shop.quote({ items: [{ id: ID, size: 'M', qty: 1 }], shipping: 'dron' }), /envío inválido/);
