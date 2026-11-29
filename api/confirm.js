@@ -20,7 +20,8 @@ module.exports = async (req, res) => {
     if (order.status !== 'pending') return res.status(200).json({ status: shop.isPaid(order) ? 'approved' : order.status, order: shop.publicOrder(order) });
     if (!payment_id) return res.status(200).json({ status: 'pending', order: shop.publicOrder(order) });
 
-    const p = await mp.getPayment(payment_id);
+    // Solo se busca el pago en la cuenta del modo del pedido (real o prueba).
+    const p = await mp.getPayment(payment_id, order.mode);
     if (p.external_reference !== order.ref) return res.status(400).json({ error: 'El pago no corresponde a este pedido' });
     if (p.status === 'approved') {
       if (Math.round(p.transaction_amount) !== order.total) return res.status(400).json({ error: 'El monto pagado no coincide' });

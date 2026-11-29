@@ -24,7 +24,7 @@ Marca cada casilla cuando la termines (cambia `[ ]` por `[x]`).
 
 ---
 
-## 1. Clave secreta de Supabase (lo más urgente) — [ ]
+## 1. Clave secreta de Supabase (lo más urgente) — [x]
 
 Sin esto, los pedidos en la web publicada **no se guardan**.
 
@@ -45,7 +45,7 @@ Sin esto, los pedidos en la web publicada **no se guardan**.
 
 `SUPABASE_URL` ya la dejé puesta yo en Vercel.
 
-## 2. Publicar — [ ]
+## 2. Publicar — [x]
 
 1. Abre **GitHub Desktop** → arriba debería decir **Push origin** (con una flechita y un 1).
 2. Clic en **Push origin**. Vercel publica solo en 1–2 minutos.
@@ -54,6 +54,10 @@ Sin esto, los pedidos en la web publicada **no se guardan**.
 ---
 
 ## 3. Clave de seguridad de los avisos de MercadoPago (webhook) — [ ]
+
+> En modo prueba Mercado Pago no deja ver la clave: no importa, se usa la de **producción**
+> y va en Vercel como **`MP_WEBHOOK_SECRET_LIVE`** (ver paso 9). Mientras falte, la tienda igual
+> funciona: cada aviso se comprueba consultando el pago directo a Mercado Pago.
 
 Sirve para que nadie pueda mandarle avisos falsos de pago a la tienda.
 
@@ -67,12 +71,19 @@ Sirve para que nadie pueda mandarle avisos falsos de pago a la tienda.
 Ojo: cuando pases MercadoPago a producción (paso 9), la clave secreta puede ser otra.
 Revisa esta misma pantalla en el modo **Productivo** y, si cambió, reemplázala en Vercel.
 
-## 4. Dirección de la web — [ ]
+## 4. Dirección de la web — [x] (la puse yo)
 
 En Vercel agrega **`PUBLIC_BASE_URL`** = `https://yoyo-web-theta.vercel.app`
 (esta no es secreta; si quieres la pongo yo). Cuando tengas dominio propio, la cambias por ese.
 
-## 5. Quiénes entran al panel de admin — [ ]
+## 5. Quiénes entran al panel de admin — [x]
+
+Ya quedaron puestos en Vercel `ADMIN_EMAILS` (tu correo, el dueño) y `ADMIN_SECRET` (generado al azar).
+**Para dar acceso a otra persona:** panel → **Ajustes** → "Quién puede entrar al panel" →
+**+ Agregar correo** → **Guardar accesos** (hasta 5). Esas personas entran con código por correo,
+pero no pueden cambiar los ajustes. Para quitarle el acceso a alguien, **Quitar** y guardar.
+
+Lo de abajo es solo referencia:
 
 - **`ADMIN_EMAILS`** = los correos que pueden entrar al panel, separados por coma.
   Ejemplo: `tucorreo@gmail.com,amigo@gmail.com`. Al panel le llega un código a ese correo.
@@ -83,7 +94,7 @@ En Vercel agrega **`PUBLIC_BASE_URL`** = `https://yoyo-web-theta.vercel.app`
   -join ((1..48) | ForEach-Object { '{0:x}' -f (Get-Random -Max 16) })
   ```
 
-## 6. Cambiar la clave de Resend (correos) — [ ]
+## 6. Cambiar la clave de Resend (correos) — [x]
 
 La clave de Resend se pegó en el chat, así que conviene cambiarla:
 1. **https://resend.com/api-keys** → **Create API Key** (permiso "Sending access") → copiar.
@@ -92,7 +103,7 @@ La clave de Resend se pegó en el chat, así que conviene cambiarla:
 4. Pásame la nueva para el archivo `.env` de tu computador **o** pégala tú en ese archivo
    (línea `RESEND_API_KEY=`), para que las pruebas locales sigan mandando correos.
 
-## 7. Blue Express — [ ]
+## 7. Blue Express — [ ] (por ahora manual)
 
 Blue Express no tiene una API pública documentada. Hay que pedírsela:
 - Escribir a **pyme.integrado@blue.cl** pidiendo: documentación de la API para crear envíos,
@@ -111,14 +122,26 @@ Blue Express no tiene una API pública documentada. Hay que pedírsela:
    Así los correos salen desde `pedidos@tudominio.cl` y no caen en spam.
 4. Cambiar `PUBLIC_BASE_URL` al dominio nuevo y la URL del webhook en MercadoPago.
 
-## 9. MercadoPago en modo real (AL FINAL) — [ ]
+## 9. MercadoPago en modo real — [ ]
 
-Hazlo cuando todo lo anterior funcione:
-1. MercadoPago → Yoyoshop → **Credenciales de producción** → copia el **Access Token** (`APP_USR-…`).
-2. En Vercel, edita **`MP_ACCESS_TOKEN`** y pega el de producción → Save → Redeploy.
-3. Revisa el paso 3 (clave del webhook en modo productivo).
-4. Haz una compra real chica con tu tarjeta, revisa que llegue el correo y que aparezca en el panel,
+Ahora la tienda tiene **dos modos** y se cambia desde el panel, sin tocar código:
+**panel → Ajustes → Modo de pagos → Prueba / Real**. En modo prueba la tienda muestra arriba
+una barra amarilla "Tienda en modo prueba".
+
+Pasos (puedes hacer 1–3 ya; el modo sigue en Prueba hasta que tú lo cambies):
+1. MercadoPago → Yoyoshop → **Producción → Credenciales de producción** → copia el **Access Token** (`APP_USR-…`).
+   En Vercel agrégalo como **`MP_ACCESS_TOKEN_LIVE`** (NO reemplaces `MP_ACCESS_TOKEN`: ese queda para prueba).
+2. MercadoPago → Yoyoshop → **Webhooks** (en modo productivo) → URL
+   `https://yoyo-web-theta.vercel.app/api/webhook`, evento **Pagos**, guardar → copia la **clave secreta**.
+   En Vercel agrégala como **`MP_WEBHOOK_SECRET_LIVE`**.
+3. Vercel → Deployments → el último → `⋯` → **Redeploy** (o haz un push).
+4. El día que quieras vender: panel → Ajustes → **Real** → confirmar.
+5. Haz una compra real chica con tu tarjeta, revisa que llegue el correo y aparezca en el panel,
    y luego devuélvete la plata desde MercadoPago (Actividad → el pago → **Devolver**).
+6. Antes de pasar a Real, revisa el **stock** en Productos: las compras de prueba también lo descuentan.
+
+Los pedidos de prueba salen con la etiqueta **PRUEBA** en el panel (no despacharlos) y, cuando hay
+token real, no suman en las ventas del Resumen.
 
 ---
 
@@ -127,12 +150,13 @@ Hazlo cuando todo lo anterior funcione:
 | Variable | De dónde sale | Estado |
 |---|---|---|
 | `SUPABASE_URL` | (ya puesta) | ✅ |
-| `SUPABASE_SERVICE_ROLE_KEY` | Supabase → Project Settings → API Keys → Secret key | ⬜ |
-| `MP_ACCESS_TOKEN` | MercadoPago → Yoyoshop → Credenciales (prueba ahora, producción al final) | ✅ prueba |
-| `MP_WEBHOOK_SECRET` | MercadoPago → Yoyoshop → Webhooks → Clave secreta | ⬜ |
-| `PUBLIC_BASE_URL` | `https://yoyo-web-theta.vercel.app` | ⬜ |
-| `RESEND_API_KEY` | resend.com → API Keys | ✅ (cambiarla) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase → Project Settings → API Keys → Secret key | ✅ |
+| `MP_ACCESS_TOKEN` | MercadoPago → Yoyoshop → Credenciales de **prueba** | ✅ |
+| `MP_ACCESS_TOKEN_LIVE` | MercadoPago → Yoyoshop → Credenciales de **producción** | ⬜ |
+| `MP_WEBHOOK_SECRET_LIVE` | MercadoPago → Yoyoshop → Webhooks (productivo) → Clave secreta | ⬜ |
+| `PUBLIC_BASE_URL` | `https://yoyo-web-theta.vercel.app` | ✅ |
+| `RESEND_API_KEY` | resend.com → API Keys | ✅ |
 | `OWNER_EMAIL` | tu correo para avisos de ventas | ✅ |
-| `ADMIN_EMAILS` | correos que entran al panel | ⬜ |
-| `ADMIN_SECRET` | frase al azar (comando del paso 5) | ⬜ |
+| `ADMIN_EMAILS` | correo(s) dueño(s) del panel | ✅ |
+| `ADMIN_SECRET` | frase al azar | ✅ |
 | `BLUEX_TRACKING_URL` | Blue Express (cuando la den) | ⬜ |

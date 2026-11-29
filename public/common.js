@@ -90,6 +90,10 @@
         <div class="hdr-r"><a class="icon-btn" href="/pedido.html" aria-label="Seguir pedido">${SEARCH}</a>
           <button class="icon-btn" id="openCart" aria-label="Abrir carrito">${BAG}<span class="badge" id="cartBadge"></span></button></div>
       </div></header>`;
+    // Si la tienda cobra con la cuenta de prueba de Mercado Pago, se avisa arriba (no entra dinero real).
+    if (hdr) loadShop().then((s) => {
+      if (s.testMode && !$('.test-bar')) hdr.insertAdjacentHTML('afterbegin', '<div class="announce test-bar" style="background:#ffd23f;color:#111">Tienda en modo prueba: los pagos no son reales</div>');
+    }).catch(() => {});
     const ftr = $('#ftr');
     if (ftr) ftr.innerHTML = `
       <footer class="ftr"><div class="ftr-in">

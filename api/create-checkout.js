@@ -23,15 +23,16 @@ module.exports = async (req, res) => {
     const q = await shop.quote({ items: b.items, code: b.code, shipping: method });
     const ref = shop.newRef();
     const now = new Date().toISOString();
+    const mode = await mp.currentMode(); // 'test' | 'live' (se elige en el panel) o null = sin pagos configurados
     const order = {
-      ref, status: 'pending', items: q.lines, subtotal: q.subtotal, discount: q.discount, code: q.code,
+      ref, status: 'pending', ...(mode && { mode }), items: q.lines, subtotal: q.subtotal, discount: q.discount, code: q.code,
       shippingMethod: q.shippingMethod, shippingCost: q.shippingCost, total: q.total, customer, address,
       createdAt: now, history: [{ status: 'pending', at: now }],
     };
     await store.put('orders', ref, order);
 
     const base = mp.baseUrl(req);
-    if (!mp.hasToken()) {
+    if (!mode) {
       // Modo demo: solo en local. En Vercel se avisa claro en vez de simular un pago.
       if (mp.demoAllowed()) return res.status(200).json({ demo: true, ref, redirect_url: `${base}/success.html?demo=1&ref=${ref}` });
       console.error('create-checkout: falta MP_ACCESS_TOKEN en las variables de entorno');
@@ -79,7 +80,7 @@ module.exports = async (req, res) => {
       date_of_expiration: iso(3 * 24 * 3600 * 1000),
       ...(https && { auto_return: 'approved', notification_url: `${base}/api/webhook` }),
     };
-    const out = await mp.createPreference(pref, ref);
+    const out = await mp.createPreference(pref, ref, mode);
     return res.status(200).json({ ref, redirect_url: out.init_point || out.sandbox_init_point });
   } catch (e) {
     if (e.status) return res.status(e.status).json({ error: e.message });

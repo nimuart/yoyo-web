@@ -41,7 +41,9 @@ label{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}
 .msg{color:var(--err);font-size:13px;min-height:1em}
 .low{color:var(--err);font-weight:600}
 input[type=color]{height:42px;padding:4px;cursor:pointer}
-@media(max-width:700px){.grid2{grid-template-columns:1fr}.hide-m{display:none}}
+@media(max-width:700px){.grid2{grid-template-columns:1fr}.hide-m{display:none}
+  header{flex-wrap:wrap;height:auto;padding:8px 12px;gap:8px}header img{order:1}header a{order:2;margin-left:auto}header .out{order:3}
+  nav{order:4;flex-basis:100%;overflow-x:auto}nav button{white-space:nowrap;padding:6px 10px}}
 </style>
 </head>
 <body>
@@ -123,7 +125,7 @@ function renderTokenLogin(msg = '') {
 }
 
 function shell() {
-  $('#app').innerHTML = `<header><img src="/img/logo.png" alt="YOYO" style="height:30px;width:auto;filter:invert(1)"><nav>${[['resumen', 'Resumen'], ['pedidos', 'Pedidos'], ['productos', 'Productos'], ['codigos', 'Descuentos']].map(([k, v]) => `<button data-t="${k}" class="${tab === k ? 'on' : ''}">${v}</button>`).join('')}</nav>
+  $('#app').innerHTML = `<header><img src="/img/logo.png" alt="YOYO" style="height:30px;width:auto;filter:invert(1)"><nav>${[['resumen', 'Resumen'], ['pedidos', 'Pedidos'], ['productos', 'Productos'], ['codigos', 'Descuentos'], ['ajustes', 'Ajustes']].map(([k, v]) => `<button data-t="${k}" class="${tab === k ? 'on' : ''}">${v}</button>`).join('')}</nav>
     <a href="/" target="_blank" style="color:#bbb">Ver tienda ↗</a><button class="out" id="lo">Salir</button></header><main id="main"></main>
     <div class="modal" id="modal"><div id="mbody"></div></div>`;
   document.querySelectorAll('nav button').forEach((b) => b.onclick = () => { tab = b.dataset.t; shell(); render(); });
@@ -139,6 +141,7 @@ async function render() {
     if (tab === 'resumen') await viewStats(m);
     else if (tab === 'pedidos') await viewOrders(m);
     else if (tab === 'productos') await viewProducts(m);
+    else if (tab === 'ajustes') await viewSettings(m);
     else await viewCodes(m);
   } catch (e) { m.innerHTML = `<p class="msg">${esc(e.message)}</p>`; }
 }
@@ -149,20 +152,23 @@ async function viewStats(m) {
   if (!st.persistent) warn.push('<b>Los datos NO se guardan:</b> en Vercel falta la base de datos (SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY). Pedidos y stock se pierden en cualquier momento.');
   if (!st.payments) warn.push('<b>Pagos sin configurar:</b> falta MP_ACCESS_TOKEN en las variables de entorno.');
   if (st.payments && !st.webhookSecret) warn.push('<b>Falta MP_WEBHOOK_SECRET:</b> sin el webhook firmado, los pagos que se aprueban tarde (efectivo, transferencia) o que se reembolsan no se detectan solos.');
-  if (st.adminTokenWeak) warn.push('<b>Clave del panel corta:</b> usa un ADMIN_TOKEN de 20 caracteres o más, largo y aleatorio.');
-  const notes = st.mpTest ? '<div class="panel" style="background:#fff3d6;color:#6b4a00"><b>Modo de PRUEBA:</b> el token de Mercado Pago es de una cuenta de prueba, así que no entra dinero real. Para vender de verdad, cambia MP_ACCESS_TOKEN por el de producción y vuelve a desplegar.</div>' : '';
+  if (st.adminTokenWeak) warn.push('<b>Clave del panel corta:</b> agrega ADMIN_SECRET en Vercel (largo y aleatorio).');
+  if (st.mpMismatch) warn.push(st.mode === 'live' ? '<b>Ojo:</b> el token de modo REAL es de una cuenta de prueba. Revisa MP_ACCESS_TOKEN_LIVE en Vercel.' : '<b>Ojo:</b> el token de modo PRUEBA es de una cuenta real: se están cobrando pagos de verdad.');
+  const notes = st.mode === 'test' ? `<div class="panel" style="background:#fff3d6;color:#6b4a00"><b>Modo PRUEBA:</b> los pagos no son reales y la tienda muestra un aviso arriba. ${st.modes.includes('live') ? 'Cámbialo a real en <a href="#" data-goto="ajustes">Ajustes</a>.' : 'Para vender de verdad, agrega MP_ACCESS_TOKEN_LIVE en Vercel y luego cambia el modo en Ajustes.'}</div>`
+    : st.mode === 'live' ? '<div class="panel" style="background:#e0f1e6;color:#0a5a2c"><b>Modo REAL:</b> los pagos son de verdad.</div>' : '';
   m.innerHTML = notes + (warn.length ? `<div class="panel" style="background:#fde4e4;color:#7a0e12">${warn.join('<br>')}</div>` : '') + `<div class="cards"><div class="card"><small>Ventas totales</small><b>${clp(s.revenue)}</b></div><div class="card"><small>Ventas hoy</small><b>${clp(s.today)}</b></div>
     <div class="card"><small>Pedidos pagados</small><b>${s.orders}</b></div><div class="card"><small>Por despachar</small><b>${s.toShip}</b></div><div class="card"><small>Pago pendiente</small><b>${s.pending}</b></div></div>
     <div class="panel"><div class="row sp"><div><h2 style="margin:0">Emails</h2><small style="color:var(--mut)">${st.email ? 'Resend conectado: se envían confirmaciones y avisos de envío.' : 'Sin conectar: agrega RESEND_API_KEY y OWNER_EMAIL en el .env.'}</small></div><div class="row"><span class="msg" id="tm"></span><button class="btn sec sm" id="te">Enviar email de prueba</button></div></div></div>
     <div class="panel"><h2>Stock bajo</h2>${s.low.length ? `<table><tr><th>Producto</th><th>Talla</th><th>Stock</th></tr>${s.low.map((l) => `<tr><td>${esc(l.product)}</td><td>${esc(l.size)}</td><td class="low">${l.stock}</td></tr>`).join('')}</table>` : '<p>Todo con stock suficiente.</p>'}</div>
     <div class="panel"><h2>Últimos pedidos</h2>${ordersTable(o.orders.slice(0, 6))}</div>`;
   bindOrders(m, o.orders);
+  m.querySelectorAll('[data-goto]').forEach((a) => a.onclick = (e) => { e.preventDefault(); tab = a.dataset.goto; shell(); render(); });
   $('#te').onclick = async () => { const t = $('#tm'); t.style.color = 'var(--mut)'; t.textContent = 'Enviando…'; try { const r = await api('test-email', {}); t.style.color = 'var(--ok)'; t.textContent = 'Enviado a ' + r.to; } catch (e) { t.style.color = 'var(--err)'; t.textContent = e.message; } };
 }
 
 function ordersTable(list) {
   if (!list.length) return '<p>Aún no hay pedidos.</p>';
-  return `<table><tr><th>Pedido</th><th class="hide-m">Fecha</th><th>Cliente</th><th>Total</th><th>Estado</th></tr>${list.map((o) => `<tr class="click" data-r="${esc(o.ref)}"><td><b>${esc(o.ref)}</b>${o.oversold ? ' <span class="low" title="Se vendió más de lo que había en stock">⚠ sobreventa</span>' : ''}</td><td class="hide-m">${fmt(o.createdAt)}</td><td>${esc(o.customer.name)}</td><td>${clp(o.total)}</td><td><span class="pill ${o.status}">${LABEL[o.status]}</span></td></tr>`).join('')}</table>`;
+  return `<table><tr><th>Pedido</th><th class="hide-m">Fecha</th><th>Cliente</th><th>Total</th><th>Estado</th></tr>${list.map((o) => `<tr class="click" data-r="${esc(o.ref)}"><td><b>${esc(o.ref)}</b>${o.oversold ? ' <span class="low" title="Se vendió más de lo que había en stock">⚠ sobreventa</span>' : ''}${o.mode === 'test' ? ' <span class="pill pending" title="Pagado con la cuenta de prueba: no despachar">PRUEBA</span>' : ''}</td><td class="hide-m">${fmt(o.createdAt)}</td><td>${esc(o.customer.name)}</td><td>${clp(o.total)}</td><td><span class="pill ${o.status}">${LABEL[o.status]}</span></td></tr>`).join('')}</table>`;
 }
 function bindOrders(root, list) { root.querySelectorAll('tr[data-r]').forEach((tr) => tr.onclick = () => orderModal(list.find((o) => o.ref === tr.dataset.r))); }
 
@@ -187,7 +193,7 @@ async function viewOrders(m) {
 function orderModal(o) {
   const a = o.address || {};
   openModal(`<div class="row sp"><h2>${esc(o.ref)}</h2><button class="btn sec sm" onclick="closeModal()">Cerrar</button></div>
-    <p><span class="pill ${o.status}">${LABEL[o.status]}</span> · ${fmt(o.createdAt)}</p>
+    <p><span class="pill ${o.status}">${LABEL[o.status]}</span> · ${fmt(o.createdAt)}${o.mode === 'test' ? ' · <b>Pedido de PRUEBA (no despachar)</b>' : ''}</p>
     ${o.oversold ? '<div class="panel" style="background:#fde4e4;color:#7a0e12;padding:12px">⚠ <b>Sobreventa:</b> este pedido se pagó cuando ya no quedaba stock suficiente (dos compras casi al mismo tiempo). Contacta al cliente para ofrecer otra talla o devolver el dinero.</div>' : ''}
     <div class="panel" style="padding:12px 0"><b>Cliente</b><br>${esc(o.customer.name)} · ${esc(o.customer.email)} · ${esc(o.customer.phone)}${o.customer.rut ? ' · ' + esc(o.customer.rut) : ''}</div>
     <div class="panel" style="padding:12px 0"><b>Envío (${esc(o.shippingMethod)})</b><br>${o.shippingMethod === 'pickup' ? 'Retiro en tienda' : `${esc(a.street)}${a.extra ? ', ' + esc(a.extra) : ''}<br>${esc(a.comuna)}, ${esc(a.region)}${a.notes ? '<br><i>' + esc(a.notes) + '</i>' : ''}`}</div>
@@ -255,6 +261,46 @@ function productModal(p) {
     } catch (e) { $('#pm').textContent = e.message; }
   };
   if (p.id) $('#pdel').onclick = async () => { if (confirm('¿Eliminar este producto? Esta acción no se puede deshacer.')) { await api('product-delete', { id: p.id }); closeModal(); render(); } };
+}
+
+async function viewSettings(m) {
+  const st = await api('login');
+  const lock = st.isOwner ? '' : 'disabled';
+  const ownerNote = st.isOwner ? '' : '<p style="color:var(--mut);font-size:13px">Solo los dueños pueden cambiar estos ajustes.</p>';
+  const modeBtn = (k, label, desc) => {
+    const has = st.modes.includes(k), on = st.mode === k;
+    return `<label class="panel" style="display:block;margin:0;font-size:15px;color:var(--ink);border:2px solid ${on ? '#111' : 'var(--line)'};cursor:${has && st.isOwner ? 'pointer' : 'default'};opacity:${has ? 1 : .55}">
+      <input type="radio" name="md" value="${k}" ${on ? 'checked' : ''} ${has ? '' : 'disabled'} ${lock} style="width:auto"> <b>${label}</b><br><small style="color:var(--mut)">${desc}${has ? '' : '<br><b>Falta ' + (k === 'live' ? 'MP_ACCESS_TOKEN_LIVE' : 'MP_ACCESS_TOKEN_TEST') + ' en Vercel.</b>'}</small></label>`;
+  };
+  const extra = st.extraAdmins.slice();
+  m.innerHTML = `<div class="panel"><h2>Modo de pagos</h2>${ownerNote}
+      <div class="grid2">${modeBtn('test', 'Prueba', 'Solo tarjetas de prueba. No entra dinero. La tienda muestra un aviso amarillo arriba.')}${modeBtn('live', 'Real', 'Cobros de verdad con tu cuenta de Mercado Pago.')}</div>
+      <p style="font-size:12px;color:var(--mut);margin-top:10px">El cambio se aplica en unos segundos, sin volver a publicar. Los pedidos guardan con qué modo se pagaron (los de prueba salen marcados PRUEBA). Ojo: las compras de prueba también descuentan stock; revísalo en Productos antes de pasar a real.</p>
+      <div class="row"><span class="msg" id="mdmsg"></span></div></div>
+    <div class="panel"><h2>Quién puede entrar al panel</h2>
+      <p style="font-size:14px">Dueños (se cambian en Vercel, variable ADMIN_EMAILS): <b>${st.owners.map(esc).join(', ') || '—'}</b></p>
+      <label style="margin-top:12px">Correos extra (hasta ${st.maxExtra}). Entran con un código que les llega al correo, pero no pueden cambiar estos ajustes.</label>
+      <div id="adl" style="display:grid;gap:8px;margin:8px 0"></div>
+      <div class="row"><button class="btn sec sm" id="adadd" ${lock}>+ Agregar correo</button><button class="btn sm" id="adsave" ${lock}>Guardar accesos</button><span class="msg" id="admsg"></span></div></div>`;
+  const draw = () => {
+    $('#adl').innerHTML = extra.length ? extra.map((e, i) => `<div class="row"><input type="email" data-i="${i}" value="${esc(e)}" placeholder="correo@ejemplo.com" style="flex:1" ${lock}><button class="btn sec sm" data-x="${i}" ${lock}>Quitar</button></div>`).join('') : '<small style="color:var(--mut)">Sin correos extra.</small>';
+    $('#adl').querySelectorAll('[data-i]').forEach((i) => i.oninput = () => { extra[i.dataset.i] = i.value; });
+    $('#adl').querySelectorAll('[data-x]').forEach((b) => b.onclick = () => { extra.splice(b.dataset.x, 1); draw(); });
+    $('#adadd').disabled = !st.isOwner || extra.length >= st.maxExtra;
+  };
+  draw();
+  $('#adadd').onclick = () => { extra.push(''); draw(); $('#adl').querySelector(`[data-i="${extra.length - 1}"]`).focus(); };
+  $('#adsave').onclick = async () => {
+    const t = $('#admsg');
+    try { const r = await api('admins-save', { emails: extra.map((e) => e.trim()).filter(Boolean) }); extra.splice(0, extra.length, ...r.extraAdmins); draw(); t.style.color = 'var(--ok)'; t.textContent = 'Guardado.'; }
+    catch (e) { t.style.color = 'var(--err)'; t.textContent = e.message; }
+  };
+  m.querySelectorAll('input[name=md]').forEach((r) => r.onchange = async () => {
+    const t = $('#mdmsg');
+    if (r.value === 'live' && !confirm('¿Pasar a pagos REALES? Desde ahora los clientes pagan de verdad.')) { render(); return; }
+    try { await api('mode-set', { mode: r.value }); t.style.color = 'var(--ok)'; t.textContent = 'Listo: modo ' + (r.value === 'live' ? 'REAL' : 'PRUEBA') + '.'; setTimeout(render, 1200); }
+    catch (e) { t.style.color = 'var(--err)'; t.textContent = e.message; setTimeout(render, 2500); }
+  });
 }
 
 async function viewCodes(m) {

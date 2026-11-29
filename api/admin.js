@@ -7,6 +7,7 @@ const store = require('../lib/store');
 const shop = require('../lib/shop');
 const email = require('../lib/email');
 const auth = require('../lib/auth');
+const settings = require('../lib/settings');
 const { STATUSES } = require('../lib/config');
 
 function tokenOk(req) {
@@ -19,9 +20,9 @@ function tokenOk(req) {
 }
 
 // Devuelve quién entra ("correo" o "clave de emergencia"), o null.
-function authorized(req) {
+async function authorized(req) {
   const bearer = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-  if (bearer) { const who = auth.checkSession(bearer); if (who) return who; }
+  if (bearer) { const who = await auth.checkSession(bearer); if (who) return who; }
   return tokenOk(req) ? 'clave de emergencia' : null;
 }
 
@@ -37,7 +38,7 @@ async function loginByEmail(req, res, action) {
     const code = auth.newCode();
     const challenge = auth.makeChallenge(to, code);
     // Misma respuesta exista o no el correo, para no revelar quién es administrador.
-    if (auth.isAllowed(to)) {
+    if (await auth.isAllowed(to)) {
       try {
         await email.send({ to, subject: `Tu código para entrar al panel YOYO: ${code}`,
           html: `<div style="font-family:Arial,sans-serif;color:#111"><p>Tu código para entrar al panel de YOYO es:</p><p style="font-size:34px;font-weight:800;letter-spacing:8px;margin:8px 0">${code}</p><p style="color:#707072;font-size:13px">Vence en 10 minutos. Si no fuiste tú, ignora este correo: nadie puede entrar sin el código.</p></div>` });
@@ -47,7 +48,7 @@ async function loginByEmail(req, res, action) {
   }
   // verify-code
   const who = auth.checkChallenge(b.challenge, String(b.code || '').trim());
-  if (!who || !auth.isAllowed(who)) return null; // el llamador lo cuenta como intento fallido
+  if (!who || !(await auth.isAllowed(who))) return null; // el llamador lo cuenta como intento fallido
   return res.status(200).json({ ok: true, email: who, ...auth.makeSession(who) });
 }
 
@@ -77,7 +78,9 @@ module.exports = async (req, res) => {
     rl.hit(failKey, FAIL_MAX, FAIL_WINDOW);
     return res.status(401).json({ error: 'Código incorrecto o vencido' });
   }
-  const who = authorized(req);
+  const who = await authorized(req);
+  // Los dueños (ADMIN_EMAILS en Vercel) o la clave de emergencia pueden cambiar accesos y el modo de pagos.
+  const isOwner = who === 'clave de emergencia' || auth.isOwner(who);
   if (!who) {
     rl.hit(failKey, FAIL_MAX, FAIL_WINDOW);
     const configured = auth.configured();
@@ -88,11 +91,36 @@ module.exports = async (req, res) => {
     await shop.ensureSeed();
     switch (action) {
       case 'login': {
-        const acct = await mpLib.accountInfo();
+        const mode = await mpLib.currentMode();
+        const acct = await mpLib.accountInfo(mode);
+        const s = await settings.get();
         return res.status(200).json({
-          ok: true, who, email: email.enabled(), adminEmails: auth.allowedEmails().length, persistent: store.persistent(), storage: store.mode(), payments: mpLib.hasToken(),
-          mpTest: acct.test === true, webhookSecret: !!process.env.MP_WEBHOOK_SECRET, adminTokenWeak: String(process.env.ADMIN_TOKEN || '').length < 20,
+          ok: true, who, isOwner, email: email.enabled(), persistent: store.persistent(), storage: store.mode(), payments: mpLib.hasToken(),
+          mode, modes: mpLib.modes(), modeChangedAt: s.updatedAt || null,
+          // Aviso si el token "real" es en realidad de una cuenta de prueba, o al revés.
+          mpTest: acct.test === true, mpMismatch: acct.test != null && (mode === 'live') === acct.test,
+          webhookSecret: mpLib.webhookSecrets().length > 0, adminTokenWeak: !process.env.ADMIN_SECRET && String(process.env.ADMIN_TOKEN || '').length < 20,
+          owners: auth.ownerEmails(), extraAdmins: s.adminEmails || [], maxExtra: auth.MAX_EXTRA,
         });
+      }
+      case 'mode-set': {
+        if (!isOwner) return res.status(403).json({ error: 'Solo los dueños pueden cambiar el modo de pagos' });
+        const m = String(b.mode || '');
+        if (!mpLib.MODES.includes(m)) return res.status(400).json({ error: 'Modo inválido' });
+        if (!mpLib.hasToken(m)) return res.status(400).json({ error: m === 'live' ? 'Falta MP_ACCESS_TOKEN_LIVE en Vercel' : 'Falta MP_ACCESS_TOKEN_TEST (o MP_ACCESS_TOKEN) en Vercel' });
+        await settings.update({ mode: m }, who);
+        return res.status(200).json({ ok: true, mode: m });
+      }
+      case 'admins-save': {
+        if (!isOwner) return res.status(403).json({ error: 'Solo los dueños pueden cambiar los accesos' });
+        const owners = auth.ownerEmails();
+        const list = [...new Set((Array.isArray(b.emails) ? b.emails : []).map((e) => String(e).trim().toLowerCase()).filter(Boolean))];
+        const bad = list.find((e) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) || e.length > 120);
+        if (bad) return res.status(400).json({ error: `Correo inválido: ${bad}` });
+        const extra = list.filter((e) => !owners.includes(e));
+        if (extra.length > auth.MAX_EXTRA) return res.status(400).json({ error: `Máximo ${auth.MAX_EXTRA} correos extra` });
+        await settings.update({ adminEmails: extra }, who);
+        return res.status(200).json({ ok: true, extraAdmins: extra });
       }
       case 'shipping-csv': {
         // Pedidos pagados o en preparación que van por courier (no retiro), listos para Blue Express.
@@ -117,7 +145,9 @@ module.exports = async (req, res) => {
       }
 
       case 'stats': {
-        const orders = await store.list('orders');
+        // Con pagos reales configurados, las ventas de prueba no suman en los totales.
+        const all = await store.list('orders');
+        const orders = mpLib.hasToken('live') ? all.filter((o) => o.mode !== 'test') : all;
         const paid = orders.filter((o) => shop.isPaid(o)); // los reembolsados / en disputa no suman a las ventas
         const products = await shop.getProducts({ all: true });
         const low = [];
