@@ -17,30 +17,20 @@
 <link rel="canonical" href="https://yoyo-web-theta.vercel.app/">
 <meta property="og:url" content="https://yoyo-web-theta.vercel.app/">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261129d">
+<link rel="stylesheet" href="style.css?v=20261129e">
 </head>
 <body>
 <div id="hdr"></div>
 
 <main id="root">
   <section class="home-hero">
-    <p class="legal-kicker">Colección 01 · elbugui</p>
     <img class="home-art" src="/img/dojo-arte.png" alt="YO! YO! DOJO" width="1180" height="495">
-    <p class="home-sub">La primera merch del dojo, de vuelta. Polera oversize negra, edición limitada.</p>
-    <div class="home-cta"><a class="btn" id="heroCta" href="/producto.html">Comprar la polera</a><a class="btn ghost" href="#coleccion">Ver colección</a></div>
   </section>
 
   <section class="sec" id="coleccion">
-    <div class="sec-head"><h2>Colección</h2></div>
+    <div class="sec-head sec-center"><h2>Primera colección <span style="white-space:nowrap">YO! YO! DOJO</span></h2></div>
     <div id="products"><p class="empty">Cargando…</p></div>
   </section>
-
-  <div class="feats">
-    <div><b>Envíos con Blue Express</b><span>A todo Chile. Gratis sobre $50.000.</span></div>
-    <div><b>Cambios fáciles</b><span>30 días para cambiar tu talla.</span></div>
-    <div><b>Pago seguro</b><span>Con Mercado Pago: tarjetas, débito y más.</span></div>
-    <div><b>Edición limitada</b><span>Pocas unidades por talla.</span></div>
-  </div>
 </main>
 
 <div id="ftr"></div>
@@ -53,7 +43,6 @@
   const list = shop.products;
   if (!list.length) { $('#products').innerHTML = '<p class="empty">Muy pronto.</p>'; return; }
   const url = (p) => '/producto.html?id=' + encodeURIComponent(p.id);
-  $('#heroCta').href = url(list[0]);
   const left = (p) => Object.values(p.stock || {}).reduce((a, b) => a + b, 0);
   const sizesTxt = (p) => Object.entries(p.stock || {}).filter(([, n]) => n > 0).map(([s]) => s).join(' · ');
 
