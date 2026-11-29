@@ -6,7 +6,8 @@ const store = require('../lib/store');
 module.exports = async (req, res) => {
   const q = req.query || {};
   const body = req.body || {};
-  const dataId = (body.data && body.data.id) || q['data.id'] || q.id;
+  // Según la documentación de MercadoPago, la firma se calcula con el data.id de la URL (query).
+  const dataId = q['data.id'] || (body.data && body.data.id) || q.id;
   if (!dataId) return res.status(200).json({ ok: true });
   if (!mp.verifyWebhook(req, dataId)) return res.status(401).json({ error: 'Firma inválida' });
   try {
