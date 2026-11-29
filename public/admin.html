@@ -162,7 +162,7 @@ async function viewStats(m) {
 
 function ordersTable(list) {
   if (!list.length) return '<p>Aún no hay pedidos.</p>';
-  return `<table><tr><th>Pedido</th><th class="hide-m">Fecha</th><th>Cliente</th><th>Total</th><th>Estado</th></tr>${list.map((o) => `<tr class="click" data-r="${esc(o.ref)}"><td><b>${esc(o.ref)}</b></td><td class="hide-m">${fmt(o.createdAt)}</td><td>${esc(o.customer.name)}</td><td>${clp(o.total)}</td><td><span class="pill ${o.status}">${LABEL[o.status]}</span></td></tr>`).join('')}</table>`;
+  return `<table><tr><th>Pedido</th><th class="hide-m">Fecha</th><th>Cliente</th><th>Total</th><th>Estado</th></tr>${list.map((o) => `<tr class="click" data-r="${esc(o.ref)}"><td><b>${esc(o.ref)}</b>${o.oversold ? ' <span class="low" title="Se vendió más de lo que había en stock">⚠ sobreventa</span>' : ''}</td><td class="hide-m">${fmt(o.createdAt)}</td><td>${esc(o.customer.name)}</td><td>${clp(o.total)}</td><td><span class="pill ${o.status}">${LABEL[o.status]}</span></td></tr>`).join('')}</table>`;
 }
 function bindOrders(root, list) { root.querySelectorAll('tr[data-r]').forEach((tr) => tr.onclick = () => orderModal(list.find((o) => o.ref === tr.dataset.r))); }
 
@@ -188,6 +188,7 @@ function orderModal(o) {
   const a = o.address || {};
   openModal(`<div class="row sp"><h2>${esc(o.ref)}</h2><button class="btn sec sm" onclick="closeModal()">Cerrar</button></div>
     <p><span class="pill ${o.status}">${LABEL[o.status]}</span> · ${fmt(o.createdAt)}</p>
+    ${o.oversold ? '<div class="panel" style="background:#fde4e4;color:#7a0e12;padding:12px">⚠ <b>Sobreventa:</b> este pedido se pagó cuando ya no quedaba stock suficiente (dos compras casi al mismo tiempo). Contacta al cliente para ofrecer otra talla o devolver el dinero.</div>' : ''}
     <div class="panel" style="padding:12px 0"><b>Cliente</b><br>${esc(o.customer.name)} · ${esc(o.customer.email)} · ${esc(o.customer.phone)}${o.customer.rut ? ' · ' + esc(o.customer.rut) : ''}</div>
     <div class="panel" style="padding:12px 0"><b>Envío (${esc(o.shippingMethod)})</b><br>${o.shippingMethod === 'pickup' ? 'Retiro en tienda' : `${esc(a.street)}${a.extra ? ', ' + esc(a.extra) : ''}<br>${esc(a.comuna)}, ${esc(a.region)}${a.notes ? '<br><i>' + esc(a.notes) + '</i>' : ''}`}</div>
     <table>${o.items.map((l) => `<tr><td>${l.qty} × ${esc(l.name)}</td><td>Talla ${esc(l.size)}</td><td>${clp(l.price * l.qty)}</td></tr>`).join('')}
