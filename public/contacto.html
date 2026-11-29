@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><meta name="theme-color" content="#111111">
+<title>Contacto — YOYO</title>
+<meta name="description" content="Escríbele a YOYO: consultas, cambios, devoluciones y pedidos.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=20261129">
+</head>
+<body>
+<div id="hdr"></div>
+<main class="legal">
+  <p class="legal-kicker">Ayuda</p>
+  <h1>Contacto</h1>
+  <p>¿Una consulta, un cambio de talla o un problema con tu pedido? Escríbenos y te respondemos a tu email lo antes posible. Si es por un pedido, incluye su número (empieza con YOYO-).</p>
+
+  <form id="cf" class="f c2" novalidate style="margin-top:24px">
+    <div class="fld"><label for="cname">Nombre</label><input id="cname" autocomplete="name" required maxlength="80"></div>
+    <div class="fld"><label for="cemail">Email</label><input id="cemail" type="email" autocomplete="email" required maxlength="120"></div>
+    <div class="fld full"><label for="cref">Número de pedido (opcional)</label><input id="cref" placeholder="YOYO-XXXXXXXX" maxlength="20"></div>
+    <div class="fld full"><label for="ctopic">Motivo</label><select id="ctopic">
+      <option>Consulta general</option><option>Estado de mi pedido</option><option>Cambio de talla</option><option>Devolución / retracto</option><option>Producto con falla</option><option>Mis datos personales</option><option>Otro</option></select></div>
+    <div class="fld full"><label for="cmsg">Mensaje</label><textarea id="cmsg" rows="6" required maxlength="2000"></textarea></div>
+    <!-- campo trampa para bots: las personas no lo ven -->
+    <div class="hp" aria-hidden="true"><label>No completar <input id="cweb" tabindex="-1" autocomplete="off"></label></div>
+    <div class="full"><button class="btn" id="csend" type="submit">Enviar mensaje</button><p class="msg" id="cout" role="status"></p></div>
+  </form>
+
+  <p class="legal-note">Revisa también: <a href="/cambios.html">Cambios y devoluciones</a> · <a href="/pedido.html">Seguir mi pedido</a></p>
+</main>
+<div id="ftr"></div>
+<script src="common.js?v=20261129"></script>
+<script>
+(() => {
+  const { $ } = Y;
+  try { const l = JSON.parse(localStorage.getItem('yoyo_last')); if (l) { $('#cref').value = l.ref || ''; $('#cemail').value = l.email || ''; } } catch {}
+  $('#cf').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const out = $('#cout'), btn = $('#csend');
+    const v = (id) => $('#' + id).value.trim();
+    const bad = [];
+    if (v('cname').length < 2) bad.push('cname');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('cemail'))) bad.push('cemail');
+    if (v('cmsg').length < 5) bad.push('cmsg');
+    document.querySelectorAll('#cf .fld').forEach((f) => f.classList.remove('bad'));
+    bad.forEach((id) => $('#' + id).closest('.fld').classList.add('bad'));
+    if (bad.length) { out.className = 'msg err'; out.textContent = 'Revisa los campos marcados.'; return; }
+    btn.disabled = true; btn.textContent = 'Enviando…'; out.textContent = '';
+    try {
+      const r = await fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: v('cname'), email: v('cemail'), ref: v('cref'), topic: $('#ctopic').value, message: v('cmsg'), website: v('cweb') }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || 'No se pudo enviar');
+      $('#cf').reset(); out.className = 'msg ok'; out.textContent = '¡Mensaje enviado! Te responderemos a tu email.';
+    } catch (ex) { out.className = 'msg err'; out.textContent = ex.message + '. Inténtalo de nuevo en unos minutos.'; }
+    btn.disabled = false; btn.textContent = 'Enviar mensaje';
+  });
+})();
+</script>
+</body>
+</html>

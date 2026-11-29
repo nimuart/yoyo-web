@@ -3,9 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><meta name="theme-color" content="#111111">
 <title>Finalizar compra — YOYO</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261126">
+<link rel="stylesheet" href="style.css?v=20261129">
 </head>
 <body>
 <div id="hdr"></div>
@@ -42,11 +44,12 @@
       <div class="row-s big"><span>Total</span><span id="sTot"></span></div>
       <button class="btn mp block" id="pay" type="submit" style="margin-top:16px">Pagar con Mercado Pago</button>
       <p class="msg err" id="err" role="alert"></p>
+      <p class="terms-note">Al pagar aceptas los <a href="/terminos.html" target="_blank">Términos y condiciones</a>, la <a href="/cambios.html" target="_blank">política de cambios</a> y la <a href="/privacidad.html" target="_blank">Política de privacidad</a>.</p>
       <div class="secure">🔒 Pago seguro · Tus datos de tarjeta nunca pasan por YOYO</div></aside>
   </form>
 </div>
 <div id="ftr"></div>
-<script src="common.js?v=20261126"></script>
+<script src="common.js?v=20261129"></script>
 <script>
 (async () => {
   const { $, esc, clp, Cart, loadShop, tee } = Y;

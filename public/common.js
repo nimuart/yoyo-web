@@ -93,11 +93,11 @@
     const ftr = $('#ftr');
     if (ftr) ftr.innerHTML = `
       <footer class="ftr"><div class="ftr-in">
-        <div><div class="logo">YOYO</div><p>Poleras de algodón pesado, diseñadas y estampadas en Chile.</p></div>
-        <div><h4>Tienda</h4><a href="/">Comprar</a><a href="/pedido.html">Seguir mi pedido</a></div>
-        <div><h4>Ayuda</h4><a href="/pedido.html">Estado del pedido</a><p>Cambios dentro de 30 días</p><p>Envíos a todo Chile</p></div>
-        <div><h4>Pago seguro</h4><p>Pagos procesados por Mercado Pago: tarjetas de crédito, débito y más.</p></div>
-      </div><div class="copy"><span>© 2026 YOYO. Todos los derechos reservados.</span><span>Hecho en Chile</span></div></footer>`;
+        <div><div class="logo">YOYO</div><p>Poleras de algodón pesado, diseñadas y estampadas en Chile. Un proyecto de elbugui.</p></div>
+        <div><h4>Tienda</h4><a href="/">Comprar</a><a href="/pedido.html">Seguir mi pedido</a><a href="/contacto.html">Contacto</a></div>
+        <div><h4>Ayuda</h4><a href="/cambios.html">Cambios y devoluciones</a><a href="/terminos.html#envios">Envíos</a><a href="/pedido.html">Estado del pedido</a></div>
+        <div><h4>Legal</h4><a href="/terminos.html">Términos y condiciones</a><a href="/privacidad.html">Política de privacidad</a><p>Pagos procesados por Mercado Pago.</p></div>
+      </div><div class="copy"><span>© 2026 YOYO · elbugui. Todos los derechos reservados.</span><span class="made">Hecho en Chile</span></div></footer>`;
 
     document.body.insertAdjacentHTML('beforeend', `<div class="ov" id="ov"></div>
       <aside class="drawer" id="drawer" aria-label="Carrito" aria-hidden="true">

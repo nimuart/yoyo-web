@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /api/
+Disallow: /checkout.html
+Disallow: /success.html
+Disallow: /failure.html
+
+Sitemap: https://yoyo-web-theta.vercel.app/sitemap.xml
