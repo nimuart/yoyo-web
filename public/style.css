@@ -204,7 +204,7 @@ img,svg{display:block;max-width:100%}
 @media(max-width:700px){.logo img{height:32px}}
 
 /* 5 tallas (S a XXL) */
-.sizes{grid-template-columns:repeat(5,1fr)}
+.sizes{grid-template-columns:repeat(auto-fit,minmax(56px,1fr))}
 
 /* guía de tallas con dibujo A/B */
 .sg{display:grid;grid-template-columns:120px 1fr;gap:16px;align-items:center;margin-top:12px}
@@ -241,3 +241,22 @@ img,svg{display:block;max-width:100%}
 .dojo-tag{margin-top:24px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:13px;color:var(--mut);text-align:center}
 .dojo-band+#ftr .ftr{margin-top:0}
 @media (prefers-reduced-motion: reduce){.dojo-bolt{display:none}}
+
+/* ===== portada (index) ===== */
+.home-hero{max-width:1100px;margin:auto;padding:64px 24px 24px;text-align:center}
+.home-art{width:min(820px,100%);height:auto;margin:8px auto 18px;display:block}
+.home-sub{font-size:clamp(17px,2vw,21px);color:#3b3b3d;max-width:560px;margin:0 auto 26px}
+.home-cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.feature{display:grid;grid-template-columns:1.3fr 1fr;gap:12px}
+.feature-img{position:relative;background:#fff;border:1px solid var(--line);display:grid;place-items:center;min-height:360px;overflow:hidden}
+.feature-img img,.feature-img svg{width:100%;height:100%;object-fit:contain;transition:transform .5s}
+.feature:hover .feature-img img{transform:scale(1.03)}
+.feature-img .tag{position:absolute;top:14px;left:14px;background:#111;color:#fff;font-size:12px;font-weight:700;padding:4px 10px;border-radius:14px;z-index:1}
+.feature-info{background:var(--grey);padding:36px;display:flex;flex-direction:column;justify-content:flex-end;gap:12px}
+.feature-info .cat{font-weight:600}
+.feature-info h3{font-size:clamp(28px,3.6vw,46px);line-height:1;letter-spacing:-.03em;text-transform:uppercase}
+.feature-info p{color:#3b3b3d;max-width:420px}
+.feature-info .pr{font-size:22px}
+.stock-note{font-size:14px;color:var(--acc);font-weight:600}
+.feature-info .btn{align-self:flex-start}
+@media(max-width:800px){.feature{grid-template-columns:1fr}.feature-img{min-height:240px}.feature-info{padding:24px}}

@@ -52,25 +52,74 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 const clp = (n) => '$' + Math.round(n || 0).toLocaleString('es-CL');
 const LABEL = { pending: 'Pago pendiente', paid: 'Pagado', preparing: 'Preparando', shipped: 'Enviado', delivered: 'Entregado', cancelled: 'Cancelado', refunded: 'Reembolsado', chargeback: 'Contracargo / disputa' };
 const fmt = (d) => d ? new Date(d).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' }) : '';
-let token = ''; try { token = sessionStorage.getItem('yoyo_admin') || ''; } catch {}
+// Sesión por correo (12 h, en este navegador) o clave de emergencia (solo esta pestaña).
+let session = null, token = '';
+try { const s = JSON.parse(localStorage.getItem('yoyo_admin_session') || 'null'); if (s && s.exp > Date.now()) session = s; } catch {}
+try { token = sessionStorage.getItem('yoyo_admin') || ''; } catch {}
 let tab = 'resumen', data = {};
 
 async function api(action, body) {
-  const r = await fetch('/api/admin?action=' + action, { method: body ? 'POST' : 'GET', headers: { 'x-admin-token': token, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const headers = { 'Content-Type': 'application/json' };
+  if (session) headers.Authorization = 'Bearer ' + session.token; else if (token) headers['x-admin-token'] = token;
+  const r = await fetch('/api/admin?action=' + action, { method: body ? 'POST' : 'GET', headers, body: body ? JSON.stringify(body) : undefined });
   const d = await r.json().catch(() => ({}));
-  if (r.status === 401) { logout(); throw new Error(d.error || 'Sesión inválida'); }
+  if (r.status === 401) { logout(); throw new Error(d.error || 'Sesión vencida: vuelve a entrar'); }
   if (!r.ok) throw new Error(d.error || 'Error');
   return d;
 }
-function logout() { token = ''; try { sessionStorage.removeItem('yoyo_admin'); } catch {} renderLogin(); }
+async function publicApi(action, body) {
+  const r = await fetch('/api/admin?action=' + action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || 'Error');
+  return d;
+}
+function logout() {
+  session = null; token = '';
+  try { localStorage.removeItem('yoyo_admin_session'); sessionStorage.removeItem('yoyo_admin'); } catch {}
+  renderLogin();
+}
 
 function renderLogin(msg = '') {
-  $('#app').innerHTML = `<form class="login" id="lf"><h1>Panel YOYO</h1><div><label>Token de administrador</label><input id="tk" type="password" autocomplete="current-password" autofocus></div>
-    <button class="btn">Entrar</button><div class="msg">${esc(msg)}</div></form>`;
+  $('#app').innerHTML = `<form class="login" id="lf"><h1>Panel YOYO</h1>
+    <p style="color:var(--mut);font-size:14px;margin:0">Te enviaremos un código de 6 dígitos a tu correo de administrador.</p>
+    <div><label>Correo</label><input id="em" type="email" autocomplete="email" autofocus required></div>
+    <button class="btn" id="go">Enviar código</button><div class="msg">${esc(msg)}</div>
+    <a href="#" id="emg" style="font-size:12px;color:var(--mut)">Entrar con clave de emergencia</a></form>`;
+  try { $('#em').value = localStorage.getItem('yoyo_admin_email') || ''; } catch {}
   $('#lf').onsubmit = async (e) => {
-    e.preventDefault(); token = $('#tk').value.trim();
-    try { await api('login'); try { sessionStorage.setItem('yoyo_admin', token); } catch {} start(); } catch (err) { renderLogin(err.message === 'No autorizado' ? 'Token incorrecto' : err.message); }
+    e.preventDefault(); const em = $('#em').value.trim(); $('#go').disabled = true; $('#go').textContent = 'Enviando…';
+    try { const r = await publicApi('request-code', { email: em }); try { localStorage.setItem('yoyo_admin_email', em); } catch {} renderCode(em, r.challenge); }
+    catch (err) { renderLogin(err.message); }
   };
+  $('#emg').onclick = (e) => { e.preventDefault(); renderTokenLogin(); };
+}
+
+function renderCode(em, challenge, msg = '') {
+  $('#app').innerHTML = `<form class="login" id="cf"><h1>Revisa tu correo</h1>
+    <p style="color:var(--mut);font-size:14px;margin:0">Si <b>${esc(em)}</b> es un correo de administrador, te llegó un código. Vence en 10 minutos.</p>
+    <div><label>Código</label><input id="cd" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" autofocus required style="font-size:24px;letter-spacing:8px;text-align:center"></div>
+    <button class="btn" id="ok">Entrar</button><div class="msg">${esc(msg)}</div>
+    <a href="#" id="back" style="font-size:12px;color:var(--mut)">Usar otro correo o pedir un código nuevo</a></form>`;
+  $('#cf').onsubmit = async (e) => {
+    e.preventDefault(); $('#ok').disabled = true;
+    try {
+      const r = await publicApi('verify-code', { challenge, code: $('#cd').value.trim() });
+      session = { token: r.token, exp: r.exp, email: r.email }; token = '';
+      try { localStorage.setItem('yoyo_admin_session', JSON.stringify(session)); } catch {}
+      start();
+    } catch (err) { renderCode(em, challenge, err.message); }
+  };
+  $('#back').onclick = (e) => { e.preventDefault(); renderLogin(); };
+}
+
+function renderTokenLogin(msg = '') {
+  $('#app').innerHTML = `<form class="login" id="lf"><h1>Clave de emergencia</h1><div><label>Clave (ADMIN_TOKEN)</label><input id="tk" type="password" autocomplete="current-password" autofocus></div>
+    <button class="btn">Entrar</button><div class="msg">${esc(msg)}</div><a href="#" id="back" style="font-size:12px;color:var(--mut)">Volver al acceso por correo</a></form>`;
+  $('#lf').onsubmit = async (e) => {
+    e.preventDefault(); token = $('#tk').value.trim(); session = null;
+    try { await api('login'); try { sessionStorage.setItem('yoyo_admin', token); } catch {} start(); } catch (err) { renderTokenLogin(err.message === 'No autorizado' ? 'Clave incorrecta' : err.message); }
+  };
+  $('#back').onclick = (e) => { e.preventDefault(); renderLogin(); };
 }
 
 function shell() {
@@ -119,9 +168,20 @@ function bindOrders(root, list) { root.querySelectorAll('tr[data-r]').forEach((t
 
 async function viewOrders(m) {
   const { orders } = await api('orders');
-  m.innerHTML = `<div class="panel"><div class="row sp"><h2>Pedidos (${orders.length})</h2><select id="flt" style="width:auto"><option value="">Todos</option>${Object.entries(LABEL).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div><div id="ot"></div></div>`;
+  m.innerHTML = `<div class="panel"><div class="row sp"><h2>Pedidos (${orders.length})</h2><div class="row"><button class="btn sec sm" id="csv" title="Pedidos pagados o en preparación con envío, para cargar en Blue Express">Exportar despachos Blue Express (CSV)</button><select id="flt" style="width:auto"><option value="">Todos</option>${Object.entries(LABEL).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div></div><span class="msg" id="csvmsg"></span><div id="ot"></div></div>`;
   const draw = () => { const f = $('#flt').value; const l = f ? orders.filter((o) => o.status === f) : orders; $('#ot').innerHTML = ordersTable(l); bindOrders($('#ot'), l); };
   $('#flt').onchange = draw; draw();
+  $('#csv').onclick = async () => {
+    try {
+      const r = await api('shipping-csv');
+      if (!r.count) { $('#csvmsg').textContent = 'No hay pedidos pagados por despachar.'; return; }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([r.csv], { type: 'text/csv;charset=utf-8' }));
+      a.download = 'despachos-blue-express-' + new Date().toISOString().slice(0, 10) + '.csv';
+      a.click(); URL.revokeObjectURL(a.href);
+      $('#csvmsg').style.color = 'var(--ok)'; $('#csvmsg').textContent = r.count + ' pedido(s) exportados.';
+    } catch (e) { $('#csvmsg').textContent = e.message; }
+  };
 }
 
 function orderModal(o) {
@@ -134,9 +194,17 @@ function orderModal(o) {
       ${o.discount ? `<tr><td colspan="2">Descuento ${esc(o.code || '')}</td><td>−${clp(o.discount)}</td></tr>` : ''}<tr><td colspan="2">Envío</td><td>${clp(o.shippingCost)}</td></tr><tr><td colspan="2"><b>Total</b></td><td><b>${clp(o.total)}</b></td></tr></table>
     ${o.paymentId ? `<p style="color:var(--mut);font-size:13px;margin-top:8px">Pago Mercado Pago: ${esc(o.paymentId)}</p>` : ''}
     <div class="grid2" style="margin-top:16px"><div><label>Estado</label><select id="ost">${Object.entries(LABEL).map(([k, v]) => `<option value="${k}" ${k === o.status ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
-      <div><label>N° de seguimiento / courier</label><input id="otr" value="${esc(o.tracking || '')}" placeholder="Ej: Starken 123456"></div></div>
-    <div class="row" style="margin-top:14px"><button class="btn" id="osave">Guardar cambios</button><button class="btn sec" id="overify" title="Consulta a Mercado Pago el estado real de los pagos de este pedido">Verificar pago en Mercado Pago</button><span class="msg" id="omsg"></span></div>
+      <div><label>N° de seguimiento Blue Express</label><input id="otr" value="${esc(o.tracking || '')}" placeholder="N° de orden de servicio"></div></div>
+    <p style="font-size:12px;color:var(--mut);margin-top:6px">Al guardar con estado "Enviado", el cliente recibe un correo con este número.</p>
+    <div class="row" style="margin-top:14px"><button class="btn" id="osave">Guardar cambios</button>${o.shippingMethod !== 'pickup' ? '<button class="btn sec" id="ocopy" title="Copia nombre, teléfono, dirección y contenido para el portal de Blue Express">Copiar datos de despacho</button>' : ''}<button class="btn sec" id="overify" title="Consulta a Mercado Pago el estado real de los pagos de este pedido">Verificar pago en Mercado Pago</button><span class="msg" id="omsg"></span></div>
     <div id="vout" style="margin-top:12px;font-size:14px"></div>`);
+  if ($('#ocopy')) $('#ocopy').onclick = async () => {
+    try {
+      const { text } = await api('order-shipment-text', { ref: o.ref });
+      await navigator.clipboard.writeText(text);
+      $('#omsg').style.color = 'var(--ok)'; $('#omsg').textContent = 'Datos copiados: pégalos en Blue Express.';
+    } catch (e) { $('#omsg').textContent = 'No se pudo copiar: ' + e.message; }
+  };
   $('#overify').onclick = async () => {
     const out = $('#vout'); out.textContent = 'Consultando a Mercado Pago…';
     try {
@@ -207,7 +275,7 @@ async function viewCodes(m) {
   m.querySelectorAll('[data-e]').forEach((b) => b.onclick = () => edit(codes.find((c) => c.code === b.dataset.e)));
 }
 
-if (token) api('login').then(start).catch(() => renderLogin()); else renderLogin();
+if (session || token) api('login').then(start).catch(() => renderLogin()); else renderLogin();
 </script>
 </body>
 </html>

@@ -1,17 +1,54 @@
-// Panel de administración (un solo endpoint). Requiere header x-admin-token = ADMIN_TOKEN.
-// Si ADMIN_TOKEN no está configurado, el acceso se DENIEGA (fail-closed).
+// Panel de administración (un solo endpoint).
+// Acceso principal: código por correo -> sesión firmada (header Authorization: Bearer <sesión>). Ver lib/auth.js.
+// Acceso de emergencia: header x-admin-token = ADMIN_TOKEN (se puede apagar con ADMIN_TOKEN_LOGIN=off).
+// Sin ADMIN_SECRET/ADMIN_TOKEN configurado, el acceso se DENIEGA (fail-closed).
 const crypto = require('crypto');
 const store = require('../lib/store');
 const shop = require('../lib/shop');
 const email = require('../lib/email');
+const auth = require('../lib/auth');
 const { STATUSES } = require('../lib/config');
 
-function authorized(req) {
+function tokenOk(req) {
+  if (String(process.env.ADMIN_TOKEN_LOGIN || '').toLowerCase() === 'off') return false;
   const want = process.env.ADMIN_TOKEN;
   const got = String(req.headers['x-admin-token'] || '');
-  if (!want || want.length < 12) return false;
+  if (!want || want.length < 12 || !got) return false;
   const a = Buffer.from(want), b = Buffer.from(got);
   return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+// Devuelve quién entra ("correo" o "clave de emergencia"), o null.
+function authorized(req) {
+  const bearer = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+  if (bearer) { const who = auth.checkSession(bearer); if (who) return who; }
+  return tokenOk(req) ? 'clave de emergencia' : null;
+}
+
+// Paso 1 y 2 del acceso por correo (públicos, con límite de intentos).
+async function loginByEmail(req, res, action) {
+  const b = req.body || {};
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  if (!auth.configured()) return res.status(503).json({ error: 'El panel está bloqueado: falta ADMIN_SECRET o ADMIN_TOKEN en las variables de entorno.' });
+  if (action === 'request-code') {
+    const to = String(b.email || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return res.status(400).json({ error: 'Email inválido' });
+    if (!email.enabled()) return res.status(503).json({ error: 'Los correos no están configurados (RESEND_API_KEY). Usa la clave de emergencia.' });
+    const code = auth.newCode();
+    const challenge = auth.makeChallenge(to, code);
+    // Misma respuesta exista o no el correo, para no revelar quién es administrador.
+    if (auth.isAllowed(to)) {
+      try {
+        await email.send({ to, subject: `Tu código para entrar al panel YOYO: ${code}`,
+          html: `<div style="font-family:Arial,sans-serif;color:#111"><p>Tu código para entrar al panel de YOYO es:</p><p style="font-size:34px;font-weight:800;letter-spacing:8px;margin:8px 0">${code}</p><p style="color:#707072;font-size:13px">Vence en 10 minutos. Si no fuiste tú, ignora este correo: nadie puede entrar sin el código.</p></div>` });
+      } catch (e) { console.error('admin request-code', e.message); return res.status(502).json({ error: 'No se pudo enviar el correo' }); }
+    }
+    return res.status(200).json({ ok: true, challenge });
+  }
+  // verify-code
+  const who = auth.checkChallenge(b.challenge, String(b.code || '').trim());
+  if (!who || !auth.isAllowed(who)) return null; // el llamador lo cuenta como intento fallido
+  return res.status(200).json({ ok: true, email: who, ...auth.makeSession(who) });
 }
 
 const slug = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
@@ -29,12 +66,23 @@ module.exports = async (req, res) => {
     res.setHeader('Retry-After', Math.ceil(FAIL_WINDOW / 1000));
     return res.status(429).json({ error: 'Demasiados intentos fallidos. Espera 15 minutos.' });
   }
-  if (!authorized(req)) {
-    rl.hit(failKey, FAIL_MAX, FAIL_WINDOW);
-    const configured = !!process.env.ADMIN_TOKEN && process.env.ADMIN_TOKEN.length >= 12;
-    return res.status(401).json({ error: configured ? 'No autorizado' : 'El panel está bloqueado: falta ADMIN_TOKEN (mín. 12 caracteres) en las variables de entorno.', configured });
-  }
   const action = (req.query || {}).action;
+  if (action === 'request-code') {
+    if (!rl.hit('admin-code:' + rl.ip(req), 5, FAIL_WINDOW)) return res.status(429).json({ error: 'Demasiadas solicitudes de código. Espera 15 minutos.' });
+    return loginByEmail(req, res, action);
+  }
+  if (action === 'verify-code') {
+    const done = await loginByEmail(req, res, action);
+    if (done !== null) return done;
+    rl.hit(failKey, FAIL_MAX, FAIL_WINDOW);
+    return res.status(401).json({ error: 'Código incorrecto o vencido' });
+  }
+  const who = authorized(req);
+  if (!who) {
+    rl.hit(failKey, FAIL_MAX, FAIL_WINDOW);
+    const configured = auth.configured();
+    return res.status(401).json({ error: configured ? 'No autorizado' : 'El panel está bloqueado: falta ADMIN_SECRET o ADMIN_TOKEN en las variables de entorno.', configured });
+  }
   const b = req.body || {};
   try {
     await shop.ensureSeed();
@@ -42,9 +90,21 @@ module.exports = async (req, res) => {
       case 'login': {
         const acct = await mpLib.accountInfo();
         return res.status(200).json({
-          ok: true, email: email.enabled(), persistent: store.persistent(), storage: store.mode(), payments: mpLib.hasToken(),
+          ok: true, who, email: email.enabled(), adminEmails: auth.allowedEmails().length, persistent: store.persistent(), storage: store.mode(), payments: mpLib.hasToken(),
           mpTest: acct.test === true, webhookSecret: !!process.env.MP_WEBHOOK_SECRET, adminTokenWeak: String(process.env.ADMIN_TOKEN || '').length < 20,
         });
+      }
+      case 'shipping-csv': {
+        // Pedidos pagados o en preparación que van por courier (no retiro), listos para Blue Express.
+        const list = (await store.list('orders'))
+          .filter((o) => (o.status === 'paid' || o.status === 'preparing') && o.shippingMethod !== 'pickup')
+          .sort((a, c) => String(a.paidAt || a.createdAt).localeCompare(String(c.paidAt || c.createdAt)));
+        return res.status(200).json({ count: list.length, csv: require('../lib/bluexpress').toCsv(list) });
+      }
+      case 'order-shipment-text': {
+        const o = await store.get('orders', String(b.ref));
+        if (!o) return res.status(404).json({ error: 'Pedido no encontrado' });
+        return res.status(200).json({ text: require('../lib/bluexpress').shipmentText(o) });
       }
       case 'order-verify': {
         if (!mpLib.hasToken()) return res.status(400).json({ error: 'Falta MP_ACCESS_TOKEN' });

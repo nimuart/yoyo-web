@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="/favicon.png" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="theme-color" content="#111111">
-<title>Polera Oversize YO! YO! DOJO — YOYO</title>
-<meta name="description" content="Polera oversize YO! YO! DOJO: pieza de colección, 100% algodón peinado y estampa DTF. Envíos a todo Chile y pago seguro con Mercado Pago.">
-<meta property="og:type" content="product">
+<title>YOYO — Merch YO! YO! DOJO · elbugui</title>
+<meta name="description" content="Merch oficial de YO! YO! DOJO por elbugui. Polera oversize negra de colección, 100% algodón peinado y estampa DTF. Envíos a todo Chile.">
+<meta property="og:type" content="website">
 <meta property="og:site_name" content="YOYO">
-<meta property="og:title" content="Polera Oversize YO! YO! DOJO — YOYO">
-<meta property="og:description" content="Polera oversize YO! YO! DOJO: pieza de colección, 100% algodón peinado y estampa DTF. Envíos a todo Chile y pago seguro con Mercado Pago.">
+<meta property="og:title" content="YOYO — Merch YO! YO! DOJO">
+<meta property="og:description" content="Polera oversize negra de colección, 100% algodón peinado y estampa DTF. Envíos a todo Chile.">
 <meta property="og:image" content="https://yoyo-web-theta.vercel.app/og.jpg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta property="og:locale" content="es_CL">
@@ -17,82 +17,63 @@
 <link rel="canonical" href="https://yoyo-web-theta.vercel.app/">
 <meta property="og:url" content="https://yoyo-web-theta.vercel.app/">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261129c">
+<link rel="stylesheet" href="style.css?v=20261129d">
 </head>
 <body>
 <div id="hdr"></div>
-<main id="root"><p class="empty">Cargando…</p></main>
+
+<main id="root">
+  <section class="home-hero">
+    <p class="legal-kicker">Colección 01 · elbugui</p>
+    <img class="home-art" src="/img/dojo-arte.png" alt="YO! YO! DOJO" width="1180" height="495">
+    <p class="home-sub">La primera merch del dojo, de vuelta. Polera oversize negra, edición limitada.</p>
+    <div class="home-cta"><a class="btn" id="heroCta" href="/producto.html">Comprar la polera</a><a class="btn ghost" href="#coleccion">Ver colección</a></div>
+  </section>
+
+  <section class="sec" id="coleccion">
+    <div class="sec-head"><h2>Colección</h2></div>
+    <div id="products"><p class="empty">Cargando…</p></div>
+  </section>
+
+  <div class="feats">
+    <div><b>Envíos con Blue Express</b><span>A todo Chile. Gratis sobre $50.000.</span></div>
+    <div><b>Cambios fáciles</b><span>30 días para cambiar tu talla.</span></div>
+    <div><b>Pago seguro</b><span>Con Mercado Pago: tarjetas, débito y más.</span></div>
+    <div><b>Edición limitada</b><span>Pocas unidades por talla.</span></div>
+  </div>
+</main>
+
 <div id="ftr"></div>
-<script src="common.js?v=20261129c"></script>
+<script src="common.js?v=20261129d"></script>
 <script>
 (async () => {
-  const { $, esc, clp, Cart, loadShop, tee, toast, openDrawer } = Y;
-  const root = $('#root');
-  let shop; try { shop = await loadShop(); } catch { root.innerHTML = '<p class="empty">No se pudo cargar el producto.</p>'; return; }
-  const id = new URLSearchParams(location.search).get('id');
-  const p = shop.products.find((x) => x.id === id) || shop.products[0];
-  if (!p) { root.innerHTML = '<p class="empty"><b>Producto no encontrado</b><a class="btn" href="/">Volver al inicio</a></p>'; return; }
-  document.title = p.name + ' — YOYO';
-  const photos = (p.images && p.images.length) ? p.images : (p.image ? [p.image] : []);
-  const views = photos.length ? photos : ['front', 'back', 'detail'];
-  const show = (v) => photos.length ? '<img src="' + esc(v) + '" alt="' + esc(p.name) + '">' : tee(p, v);
-  let size = null;
+  const { $, esc, clp, loadShop, tee } = Y;
+  let shop;
+  try { shop = await loadShop(); } catch { $('#products').innerHTML = '<p class="empty">No se pudo cargar la colección.</p>'; return; }
+  const list = shop.products;
+  if (!list.length) { $('#products').innerHTML = '<p class="empty">Muy pronto.</p>'; return; }
+  const url = (p) => '/producto.html?id=' + encodeURIComponent(p.id);
+  $('#heroCta').href = url(list[0]);
+  const left = (p) => Object.values(p.stock || {}).reduce((a, b) => a + b, 0);
+  const sizesTxt = (p) => Object.entries(p.stock || {}).filter(([, n]) => n > 0).map(([s]) => s).join(' · ');
 
-  const sizes = Object.keys(p.stock);
-  const cm = (n) => String(n).replace('.', ',') + ' cm';
-  // Dibujo de la polera con las medidas A (ancho) y B (largo).
-  const SIZE_SVG = '<svg class="sg-svg" viewBox="0 0 240 230" aria-hidden="true">'
-    + '<path d="M78 14 L30 34 L6 86 L40 100 L52 80 L52 218 L188 218 L188 80 L200 100 L234 86 L210 34 L162 14 Q120 44 78 14 Z" fill="#f5f5f5" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/>'
-    + '<path d="M78 14 Q120 44 162 14" fill="none" stroke="#111" stroke-width="5"/>'
-    + '<g stroke="#ff4d1c" stroke-width="2.5" fill="#ff4d1c"><line x1="58" y1="104" x2="182" y2="104"/><path d="M52 104l9-5v10z M188 104l-9-5v10z" stroke="none"/>'
-    + '<line x1="128" y1="22" x2="128" y2="212"/><path d="M128 16l-5 9h10z M128 218l-5-9h10z" stroke="none"/></g>'
-    + '<g font-family="Inter,Arial,sans-serif" font-weight="800" font-size="16" fill="#ff4d1c"><text x="86" y="98">A</text><text x="134" y="164">B</text></g></svg>';
-  const guide = (p.sizeGuide && p.sizeGuide.length)
-    ? '<div class="sg">' + SIZE_SVG + '<table class="sg-table"><tr><th>Talla</th><th>Ancho (A)</th><th>Largo (B)</th></tr>'
-      + p.sizeGuide.map((g) => '<tr><td><b>' + esc(g.size) + '</b></td><td>' + cm(g.ancho) + '</td><td>' + cm(g.largo) + '</td></tr>').join('')
-      + '</table></div><p style="font-size:13px">Medidas de la prenda en centímetros. A: ancho de axila a axila. B: largo desde el hombro hasta el borde inferior. Para elegir, compara con una polera que te quede bien.</p>'
-    : '<p>Si dudas, elige tu talla habitual: el corte es holgado.</p>';
-  const inCart = (s) => Cart.get().filter((l) => l.id === p.id && l.size === s).reduce((n, l) => n + l.qty, 0);
-
-  root.innerHTML = `<div class="pdp">
-    <div class="gal"><div class="thumbs" id="thumbs">${views.map((v, i) => `<button data-v="${esc(v)}" class="${i ? '' : 'on'}" aria-label="Vista ${i + 1}">${show(v)}</button>`).join('')}</div>
-      <div class="main-img" id="main">${show(views[0])}</div></div>
-    <div class="buy">
-      <div class="cat">${esc(p.category)}${p.tag ? ' · ' + esc(p.tag) : ''}</div><h1>${esc(p.name)}</h1><div class="price">${clp(p.price)}</div>
-      <p class="desc">${esc(p.description)}</p>
-      <div class="sz-h"><span>Selecciona tu talla</span><a href="#guia" onclick="document.getElementById('guia').open=true">Guía de tallas</a></div>
-      <div class="sizes" id="sizes">${sizes.map((s) => `<button data-s="${esc(s)}" ${p.stock[s] <= 0 ? 'disabled' : ''}>${esc(s)}</button>`).join('')}</div>
-      <div class="hint" id="hint"></div>
-      <button class="btn block" id="add">Agregar al carrito</button>
-      <a class="btn ghost block" id="buyNow" href="/checkout.html" style="margin-top:10px" hidden>Ir a pagar</a>
-      <div class="acc">
-        <details open><summary>Detalles del producto</summary><ul>${p.details.map((d) => `<li>${esc(d)}</li>`).join('')}</ul></details>
-        <details id="guia"><summary>Guía de tallas</summary>${guide}</details>
-        <details><summary>Envíos y cambios</summary><p>Despachamos a todo Chile en 3–5 días hábiles. Envío gratis sobre ${clp(Y.FREE_OVER)}. Tienes 30 días para cambiar tu talla.</p></details>
-      </div>
-    </div></div>`;
-
-  $('#thumbs').addEventListener('click', (e) => {
-    const b = e.target.closest('button[data-v]'); if (!b) return;
-    $('#main').innerHTML = show(b.dataset.v);
-    document.querySelectorAll('#thumbs button').forEach((x) => x.classList.toggle('on', x === b));
-  });
-  $('#sizes').addEventListener('click', (e) => {
-    const b = e.target.closest('button[data-s]'); if (!b || b.disabled) return;
-    size = b.dataset.s; document.querySelectorAll('#sizes button').forEach((x) => x.classList.toggle('on', x === b));
-    const left = p.stock[size] - inCart(size);
-    const h = $('#hint'); h.textContent = left <= 3 ? (left > 0 ? `¡Últimas ${left} unidades!` : 'Ya tienes todo el stock en tu carrito') : ''; h.className = 'hint warn';
-  });
-  $('#add').addEventListener('click', () => {
-    const h = $('#hint');
-    if (!size) { h.textContent = 'Por favor selecciona una talla.'; h.className = 'hint'; $('#sizes').animate([{ transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'none' }], 220); return; }
-    if (inCart(size) >= p.stock[size]) { h.textContent = 'No hay más unidades disponibles de esta talla.'; h.className = 'hint'; return; }
-    Cart.add(p.id, size, 1); h.textContent = ''; $('#buyNow').hidden = false; openDrawer(true);
-  });
+  if (list.length === 1) {
+    // Un solo producto: tarjeta destacada.
+    const p = list[0], n = left(p);
+    $('#products').innerHTML = `<a class="feature" href="${url(p)}">
+      <div class="feature-img">${p.tag ? `<span class="tag">${esc(p.tag)}</span>` : ''}${tee(p)}</div>
+      <div class="feature-info"><span class="cat">${esc(p.category)}</span><h3>${esc(p.name)}</h3>
+        <p>${esc(p.description)}</p><b class="pr">${clp(p.price)}</b>
+        <span class="stock-note">${n > 0 ? `Tallas disponibles: ${esc(sizesTxt(p))}${n <= 10 ? ` · ¡Quedan ${n}!` : ''}` : 'Agotada'}</span>
+        <span class="btn">Comprar ahora</span></div></a>`;
+  } else {
+    $('#products').innerHTML = '<div class="grid">' + list.map((p) => `<a class="card" href="${url(p)}"><div class="img">${p.tag ? `<span class="tag">${esc(p.tag)}</span>` : ''}${tee(p)}</div>
+      <div class="meta"><b>${esc(p.name)}</b><span>${esc(p.category)}</span><span class="pr">${clp(p.price)}</span></div></a>`).join('') + '</div>';
+  }
 })();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
-<script src="dojo-fx.js?v=20261129c" defer></script>
+<script src="dojo-fx.js?v=20261129d" defer></script>
 </body>
 </html>
