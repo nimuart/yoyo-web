@@ -40,14 +40,43 @@ module.exports = async (req, res) => {
 
     const [first, ...rest] = customer.name.split(' ');
     const units = q.lines.reduce((n, l) => n + l.qty, 0);
-    // Descuento/envío ya incluidos en `total`: un solo ítem garantiza que MercadoPago cobre exactamente ese monto.
-    const items = [{ id: ref, title: `Pedido ${ref} · ${units} ${units === 1 ? 'producto' : 'productos'} YOYO`, quantity: 1, unit_price: q.total, currency_id: 'CLP' }];
+    const pic = (img) => (img ? (img.startsWith('http') ? img : base + img) : undefined);
+    // Detalle de ítems (MercadoPago lo usa para aprobar más pagos). La suma SIEMPRE es exactamente q.total.
+    let items;
+    if (!q.discount) {
+      items = q.lines.map((l) => ({
+        id: `${l.id}-${l.size}`, title: `${l.name} · Talla ${l.size}`, description: `Polera ${String(l.category || '').toLowerCase()} talla ${l.size}`,
+        category_id: 'fashion', quantity: l.qty, unit_price: l.price, currency_id: 'CLP', picture_url: pic(l.image),
+      }));
+      if (q.shippingCost) items.push({ id: 'envio', title: 'Envío', description: 'Despacho del pedido', category_id: 'services', quantity: 1, unit_price: q.shippingCost, currency_id: 'CLP' });
+    } else {
+      // Con descuento, un solo ítem garantiza el monto exacto (MercadoPago no acepta precios negativos).
+      items = [{
+        id: ref, title: `Pedido ${ref} · ${units} ${units === 1 ? 'producto' : 'productos'} YOYO`, category_id: 'fashion', currency_id: 'CLP',
+        description: q.lines.map((l) => `${l.qty}× ${l.name} (${l.size})`).join(', ').slice(0, 250) + ` · descuento ${q.code}`,
+        quantity: 1, unit_price: q.total, picture_url: pic(q.lines[0].image),
+      }];
+    }
+    const sum = items.reduce((s, i) => s + i.unit_price * i.quantity, 0);
+    if (sum !== q.total) throw new Error(`Suma de ítems (${sum}) distinta del total (${q.total})`);
+
+    // Fechas en formato ISO con zona horaria, como pide MercadoPago.
+    const iso = (ms) => new Date(Date.now() + ms).toISOString().replace('Z', '+00:00');
+    const digits = (s) => String(s || '').replace(/\D/g, '');
     const https = base.startsWith('https://');
     const pref = {
       items, external_reference: ref, metadata: { order: JSON.stringify(shop.snapshot(order)) },
-      payer: { name: first, surname: rest.join(' '), email: customer.email },
+      payer: {
+        name: first, surname: rest.join(' '), email: customer.email,
+        phone: { number: digits(customer.phone).slice(-11) },
+        ...(customer.rut && { identification: { type: 'RUT', number: customer.rut.replace(/[^0-9kK-]/g, '') } }),
+        ...(address.street && { address: { street_name: address.street.slice(0, 100) } }),
+      },
       back_urls: { success: `${base}/success.html`, failure: `${base}/failure.html?ref=${ref}`, pending: `${base}/success.html` },
       statement_descriptor: 'YOYO',
+      // El link de pago vence en 24 h y los pagos en efectivo deben hacerse en 3 días: evita pedidos colgando.
+      expires: true, expiration_date_from: iso(-60 * 1000), expiration_date_to: iso(24 * 3600 * 1000),
+      date_of_expiration: iso(3 * 24 * 3600 * 1000),
       ...(https && { auto_return: 'approved', notification_url: `${base}/api/webhook` }),
     };
     const out = await mp.createPreference(pref, ref);
