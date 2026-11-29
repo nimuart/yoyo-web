@@ -254,7 +254,7 @@ function productModal(p) {
   $('#ps').onclick = async () => {
     const stock = {}; document.querySelectorAll('[data-s]').forEach((i) => stock[i.dataset.s] = parseInt(i.value, 10) || 0);
     try {
-      await api('product-save', { product: { id: p.id, name: $('#pn').value, price: $('#pp').value, category: $('#pc').value, description: $('#pd').value,
+      await api('product-save', { product: { id: p.id, baseUpdatedAt: p.updatedAt, name: $('#pn').value, price: $('#pp').value, category: $('#pc').value, description: $('#pd').value,
         details: $('#pl').value.split('\n').map((x) => x.trim()).filter(Boolean), images: $('#pi').value.split('\n').map((x) => x.trim()).filter(Boolean), color: $('#pcol').value, ink: $('#pink').value,
         art: $('#part').value, tag: $('#ptag').value, stock, active: $('#pa').checked } });
       closeModal(); render();

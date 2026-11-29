@@ -6,7 +6,7 @@ const { isolate, mockFetch } = require('./helpers');
 isolate({ SUPABASE_URL: 'https://demo.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'sb_secret_prueba', RESEND_API_KEY: 're_test', OWNER_EMAIL: 'dueno@test.cl' });
 
 // Base de datos falsa: docs[collection][id] = data. confirm_order imita la función SQL.
-const db = { products: {}, orders: {}, codes: {} };
+const db = { products: {}, orders: {}, codes: {}, meta: {}, settings: {} };
 let rpcCalls = 0;
 const net = mockFetch((url, opts, body) => {
   if (url.includes('api.resend.com')) return { json: { id: 'mail' } };

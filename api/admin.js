@@ -188,6 +188,8 @@ module.exports = async (req, res) => {
         if (price < 1) return res.status(400).json({ error: 'Precio inválido' });
         const id = p.id ? String(p.id) : slug(name) + '-' + crypto.randomBytes(2).toString('hex');
         const prev = (await store.get('products', id)) || {};
+        // Si otra pestaña o persona guardó este producto después de que abriste el formulario, no se pisa su cambio.
+        if (p.id && prev.updatedAt && p.baseUpdatedAt !== prev.updatedAt) return res.status(409).json({ error: 'Este producto cambió desde que abriste el formulario (otra pestaña o persona). Recarga el panel y vuelve a editarlo.' });
         const stock = {};
         for (const [s, n] of Object.entries(p.stock || {})) if (/^[A-Z0-9]{1,4}$/.test(s)) stock[s] = int(n);
         const images = (Array.isArray(p.images) ? p.images : []).map((u) => String(u).trim()).filter((u) => /^(https:\/\/|\/img\/)/.test(u)).slice(0, 8);
@@ -195,7 +197,7 @@ module.exports = async (req, res) => {
           ...prev, id, name, price, category: String(p.category || 'Clásica').slice(0, 30), color: hex(p.color, '#141414'), ink: hex(p.ink, '#ffffff'),
           art: ['moon', 'wave', 'peak', 'pine', 'sun'].includes(p.art) ? p.art : 'wave', tag: String(p.tag || '').slice(0, 20),
           description: String(p.description || '').slice(0, 600), details: (Array.isArray(p.details) ? p.details : []).map((d) => String(d).slice(0, 120)).filter(Boolean).slice(0, 10),
-          image: images[0] || '', images, stock, active: p.active !== false, createdAt: prev.createdAt || new Date().toISOString(),
+          image: images[0] || '', images, stock, active: p.active !== false, createdAt: prev.createdAt || new Date().toISOString(), updatedAt: new Date().toISOString(),
         };
         await store.put('products', id, out);
         return res.status(200).json({ product: out });

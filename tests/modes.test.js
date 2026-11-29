@@ -117,3 +117,28 @@ test('el webhook acepta la firma de la clave de prueba o de la real', () => {
   assert.equal(mp.verifyWebhook(sign('clave-prueba'), '123'), true);
   assert.equal(mp.verifyWebhook(sign('otra'), '123'), false);
 });
+
+// --- Los cambios del panel no se deshacen ---
+test('borrar el producto o el código NO hace reaparecer los de fábrica', async () => {
+  await store.put('products', 'nuevo', { id: 'nuevo', name: 'Mi producto', price: 1000, active: true, stock: { M: 1 }, createdAt: '2026-12-01' });
+  await store.del('products', 'yoyo-dojo');
+  await store.del('codes', 'YOYO10');
+  const fresh = require('child_process').spawnSync(process.execPath, ['-e', `
+    const shop = require('./lib/shop'); const store = require('./lib/store');
+    shop.ensureSeed().then(async () => console.log(JSON.stringify([(await store.list('products')).map(p => p.id), (await store.list('codes')).length])));`],
+    { env: process.env, cwd: require('path').join(__dirname, '..'), encoding: 'utf8' });
+  assert.equal(fresh.stdout.trim(), '[["nuevo"],0]'); // una "instancia nueva" no vuelve a sembrar
+});
+
+test('editar un producto desde un formulario desactualizado se rechaza (no pisa el cambio de otro)', async () => {
+  await store.put('products', 'p9', { id: 'p9', name: 'Original', price: 5000, active: true, stock: { M: 1 }, createdAt: '2026-12-01' });
+  const save = (extra) => adm('product-save', 'dueno@test.cl', { product: { id: 'p9', name: 'Nombre', price: 5000, stock: { M: 1 }, ...extra } });
+  let r = await save({});                                     // producto sin versión previa: se guarda
+  assert.equal(r.statusCode, 200);
+  const v1 = r.body.product.updatedAt;
+  r = await save({ name: 'Nombre B', baseUpdatedAt: v1 });    // formulario al día: se guarda
+  assert.equal(r.statusCode, 200);
+  r = await save({ name: 'Nombre C', baseUpdatedAt: v1 });    // formulario viejo: rechazado
+  assert.equal(r.statusCode, 409);
+  assert.equal((await store.get('products', 'p9')).name, 'Nombre B');
+});
