@@ -277,6 +277,9 @@ async function viewSettings(m) {
       <div class="grid2">${modeBtn('test', 'Prueba', 'Solo tarjetas de prueba. No entra dinero. La tienda muestra un aviso amarillo arriba.')}${modeBtn('live', 'Real', 'Cobros de verdad con tu cuenta de Mercado Pago.')}</div>
       <p style="font-size:12px;color:var(--mut);margin-top:10px">El cambio se aplica en unos segundos, sin volver a publicar. Los pedidos guardan con qué modo se pagaron (los de prueba salen marcados PRUEBA). Ojo: las compras de prueba también descuentan stock; revísalo en Productos antes de pasar a real.</p>
       <div class="row"><span class="msg" id="mdmsg"></span></div></div>
+    <div class="panel"><h2>Imagen de la colección activa (portada)</h2>
+      <p style="font-size:13px;color:var(--mut)">Logo "ELBUGUI × EL DOJO" que se muestra bajo el arte de la portada. Pon una URL https o una ruta como /img/coleccion.png (sube el archivo a la carpeta public/img). Vacío = se muestra el texto.</p>
+      <div class="row"><input id="cimg" value="${esc(st.collectionImage || '')}" placeholder="/img/coleccion.png" style="flex:1"><button class="btn sm" id="cimgsave">Guardar</button><span class="msg" id="cimgmsg"></span></div></div>
     <div class="panel"><h2>Quién puede entrar al panel</h2>
       <p style="font-size:14px">Dueños (se cambian en Vercel, variable ADMIN_EMAILS): <b>${st.owners.map(esc).join(', ') || '—'}</b></p>
       <label style="margin-top:12px">Correos extra (hasta ${st.maxExtra}). Entran con un código que les llega al correo, pero no pueden cambiar estos ajustes.</label>
@@ -287,6 +290,11 @@ async function viewSettings(m) {
     $('#adl').querySelectorAll('[data-i]').forEach((i) => i.oninput = () => { extra[i.dataset.i] = i.value; });
     $('#adl').querySelectorAll('[data-x]').forEach((b) => b.onclick = () => { extra.splice(b.dataset.x, 1); draw(); });
     $('#adadd').disabled = !st.isOwner || extra.length >= st.maxExtra;
+  };
+  $('#cimgsave').onclick = async () => {
+    const t = $('#cimgmsg');
+    try { await api('collection-image-save', { url: $('#cimg').value }); t.style.color = 'var(--ok)'; t.textContent = 'Guardado.'; }
+    catch (e) { t.style.color = 'var(--err)'; t.textContent = e.message; }
   };
   draw();
   $('#adadd').onclick = () => { extra.push(''); draw(); $('#adl').querySelector(`[data-i="${extra.length - 1}"]`).focus(); };

@@ -100,7 +100,7 @@ module.exports = async (req, res) => {
           // Aviso si el token "real" es en realidad de una cuenta de prueba, o al revés.
           mpTest: acct.test === true, mpMismatch: acct.test != null && (mode === 'live') === acct.test,
           webhookSecret: mpLib.webhookSecrets().length > 0, adminTokenWeak: !process.env.ADMIN_SECRET && String(process.env.ADMIN_TOKEN || '').length < 20,
-          owners: auth.ownerEmails(), extraAdmins: s.adminEmails || [], maxExtra: auth.MAX_EXTRA,
+          collectionImage: s.collectionImage || '', owners: auth.ownerEmails(), extraAdmins: s.adminEmails || [], maxExtra: auth.MAX_EXTRA,
         });
       }
       case 'mode-set': {
@@ -110,6 +110,13 @@ module.exports = async (req, res) => {
         if (!mpLib.hasToken(m)) return res.status(400).json({ error: m === 'live' ? 'Falta MP_ACCESS_TOKEN_LIVE en Vercel' : 'Falta MP_ACCESS_TOKEN_TEST (o MP_ACCESS_TOKEN) en Vercel' });
         await settings.update({ mode: m }, who);
         return res.status(200).json({ ok: true, mode: m });
+      }
+      case 'collection-image-save': {
+        // Imagen/logo de la colección activa (portada). Vacío = se muestra el texto "ELBUGUI × EL DOJO".
+        const u = String(b.url || '').trim();
+        if (u && (!/^(https:\/\/|\/img\/)/.test(u) || u.length > 500)) return res.status(400).json({ error: 'La imagen debe empezar con https:// o /img/' });
+        await settings.update({ collectionImage: u }, who);
+        return res.status(200).json({ ok: true, collectionImage: u });
       }
       case 'admins-save': {
         if (!isOwner) return res.status(403).json({ error: 'Solo los dueños pueden cambiar los accesos' });
