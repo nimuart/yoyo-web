@@ -118,6 +118,10 @@ img,svg{display:block;max-width:100%}
 .sizes button{padding:16px 0;border:1px solid #cacacb;background:#fff;border-radius:8px;font-weight:600}
 .sizes button:hover:not(:disabled){border-color:var(--ink)}
 .sizes button.on{border:2px solid var(--ink)}
+.qtys{display:flex;gap:10px}
+.qtys button{min-width:64px;padding:12px 0;border:1px solid #cacacb;background:#fff;border-radius:8px;font-weight:600}
+.qtys button:hover{border-color:var(--ink)}
+.qtys button.on{border:2px solid var(--ink)}
 .sizes button:disabled{color:#c0c0c2;background:var(--grey);text-decoration:line-through;cursor:not-allowed}
 .sg-out{color:#a0a0a2;font-weight:600;text-transform:uppercase;letter-spacing:.5px;font-size:11px}
 .hint{font-size:14px;min-height:20px;margin-bottom:12px;color:var(--err)}.hint.warn{color:var(--acc)}

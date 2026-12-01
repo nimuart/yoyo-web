@@ -64,7 +64,7 @@ test('lee, escribe y borra documentos', async () => {
 test('confirma pagos con la función atómica y manda el correo una sola vez', async () => {
   db.products['yoyo-dojo'] = { id: 'yoyo-dojo', stock: { L: 5 } };
   db.orders['YOYO-SB1'] = { ref: 'YOYO-SB1', status: 'pending', total: 15990, items: [{ id: 'yoyo-dojo', size: 'L', qty: 1, price: 15990, name: 'Polera' }],
-    customer: { name: 'Ana', email: 'ana@test.cl', phone: '1' }, address: {}, shippingMethod: 'pickup', shippingCost: 0, discount: 0 };
+    customer: { name: 'Ana', email: 'ana@test.cl', phone: '1' }, address: {}, shippingMethod: 'standard', shippingCost: 0, discount: 0 };
   const mails = () => net.calls.filter((c) => c.url.includes('api.resend.com')).length;
   const m0 = mails();
   assert.equal(await shop.confirmApproved('YOYO-SB1', 'PAY1'), 'committed');

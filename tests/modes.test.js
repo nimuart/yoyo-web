@@ -31,7 +31,7 @@ const shop = require('../lib/shop');
 before(() => shop.ensureSeed());
 
 const buyer = { name: 'Ana Pérez', email: 'ana@test.cl', phone: '+56912345678' };
-const buy = (ip) => call(checkout, { method: 'POST', ip, body: { items: [{ id: 'yoyo-dojo', size: 'M', qty: 1 }], customer: buyer, shipping: 'pickup' } });
+const buy = (ip) => call(checkout, { method: 'POST', ip, body: { items: [{ id: 'yoyo-dojo', size: 'M', qty: 1 }], customer: buyer, shipping: 'standard', address: { region: 'Metropolitana de Santiago', comuna: 'Ñuñoa', street: 'Av. Siempre Viva 123' } } });
 const as = (who) => ({ authorization: 'Bearer ' + auth.makeSession(who).token });
 const adm = (action, who, body) => call(admin, { method: body ? 'POST' : 'GET', query: { action }, headers: as(who), body });
 

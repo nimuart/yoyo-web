@@ -7,7 +7,7 @@
 <link rel="icon" href="/favicon.png?v=2" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="theme-color" content="#111111">
 <title>Finalizar compra — YOYO</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261129l">
+<link rel="stylesheet" href="style.css?v=20261201a">
 </head>
 <body>
 <div id="hdr"></div>
@@ -21,7 +21,7 @@
         <div class="fld full"><label for="rut">RUT (opcional)</label><input id="rut" name="rut" placeholder="12.345.678-9"></div>
       </div></div>
 
-      <div class="fs"><h2>Método de envío</h2><div id="ship"></div></div>
+      <div class="fs"><h2>Envío</h2><div id="ship"></div></div>
 
       <div class="fs" id="addr"><h2>Dirección de envío</h2><div class="f c2">
         <div class="fld"><label for="region">Región</label><select id="region" name="region" autocomplete="address-level1"></select></div>
@@ -49,7 +49,7 @@
   </form>
 </div>
 <div id="ftr"></div>
-<script src="common.js?v=20261129l"></script>
+<script src="common.js?v=20261201a"></script>
 <script>
 (async () => {
   const { $, esc, clp, Cart, loadShop, tee } = Y;
@@ -69,19 +69,16 @@
   // Misma regla que el servidor: el envío estándar va incluido si todos los productos lo traen para esa región.
   const inRM = () => /^metropolitana/i.test($('#region').value);
   const included = () => cart.every((l) => { const f = shop.products.find((p) => p.id === l.id).freeShip; return f === 'all' || (f === 'rm' && inRM()); });
-  const priceOf = (s) => (s.id === 'standard' && included() ? 0 : s.price);
-  const shipCost = () => priceOf(shop.shipping.find((s) => s.id === method));
+  const shipCost = () => (included() ? 0 : (shop.regionRates[$('#region').value] || shop.shipping[0].price));
   function totals() {
     $('#sSub').textContent = clp(sub);
     $('#rDisc').hidden = !discount; $('#sDisc').textContent = '−' + clp(discount);
     const c = shipCost(); $('#sShip').textContent = c ? clp(c) : 'Gratis'; $('#sTot').textContent = clp(sub - discount + c);
-    $('#addr').hidden = method === 'pickup';
-    $('#ship').innerHTML = shop.shipping.map((s) => { const c2 = priceOf(s); const inc = s.id === 'standard' && c2 === 0;
-      return `<label class="opt"><input type="radio" name="ship" value="${s.id}" ${s.id === method ? 'checked' : ''}><div><b>${esc(s.name)}</b><small>${inc ? 'Envío incluido en tu compra · ' : ''}${esc(s.desc)}</small></div><span class="p">${c2 ? clp(c2) : (inc ? 'Incluido' : 'Gratis')}</span></label>`; }).join('');
+    const inc = c === 0;
+    $('#ship').innerHTML = `<div class="opt" style="cursor:default"><div><b>${inc ? 'Envío gratis dentro de la Región Metropolitana' : 'Despacho con Blue Express'}</b><small>${inc ? 'Va incluido en el precio · ' : 'Valor aproximado según tu región · '}3–5 días hábiles</small></div><span class="p">${inc ? 'Gratis' : clp(c)}</span></div>`;
   }
   totals();
   $('#region').addEventListener('change', totals);
-  $('#ship').addEventListener('change', (e) => { if (e.target.name === 'ship') { method = e.target.value; totals(); } });
 
   $('#applyCode').addEventListener('click', async () => {
     const code = $('#code').value.trim(); const m = $('#codeMsg'); if (!code) return;
@@ -98,7 +95,7 @@
     e.preventDefault(); const err = $('#err'); err.textContent = '';
     const v = (id) => $('#' + id).value.trim();
     const ok = [need('email', /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('email'))), need('name', v('name').length > 1), need('phone', v('phone').replace(/\D/g, '').length >= 8)];
-    if (method !== 'pickup') ok.push(need('comuna', v('comuna').length > 1), need('street', v('street').length > 3));
+    ok.push(need('comuna', v('comuna').length > 1), need('street', v('street').length > 3));
     if (ok.includes(false)) { err.textContent = 'Revisa los campos marcados en rojo.'; document.querySelector('.bad')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     const btn = $('#pay'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Redirigiendo a Mercado Pago…';
     try {

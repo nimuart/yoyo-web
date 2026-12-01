@@ -36,7 +36,7 @@ test('checkout: valida datos del cliente y la dirección', async () => {
 
 test('checkout en Vercel sin token de MercadoPago: error claro, nunca pago simulado', async () => {
   process.env.VERCEL = '1';
-  const r = await call(checkout, { method: 'POST', body: { items: [{ id: 'yoyo-dojo', size: 'M', qty: 1 }], customer: buyer, shipping: 'pickup' } });
+  const r = await call(checkout, { method: 'POST', body: { items: [{ id: 'yoyo-dojo', size: 'M', qty: 1 }], customer: buyer, shipping: 'standard', address: addr } });
   delete process.env.VERCEL;
   assert.equal(r.statusCode, 503);
   assert.match(r.body.error, /MP_ACCESS_TOKEN/);
@@ -156,8 +156,7 @@ test('envío incluido: solo estándar, solo en la región configurada y solo si 
   const ship = async (shipping, region, freeShip) => { await store.put('products', 'yoyo-dojo', { ...p, freeShip }); return (await shop.quote({ items, shipping, region })).shippingCost; };
   assert.equal(await ship('standard', 'Metropolitana de Santiago', ''), 3990);
   assert.equal(await ship('standard', 'Metropolitana de Santiago', 'rm'), 0);
-  assert.equal(await ship('standard', 'Biobío', 'rm'), 3990);
+  assert.equal(await ship('standard', 'Biobío', 'rm'), 5990);
   assert.equal(await ship('standard', 'Biobío', 'all'), 0);
-  assert.equal(await ship('express', 'Metropolitana de Santiago', 'all'), 6990);
-  await store.put('products', 'yoyo-dojo', p);
+    await store.put('products', 'yoyo-dojo', p);
 });

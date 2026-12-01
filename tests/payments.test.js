@@ -12,9 +12,9 @@ let n = 0;
 before(() => shop.ensureSeed());
 
 async function newOrder(qty = 1, size = 'L') {
-  const q = await shop.quote({ items: [{ id: ID, size, qty }], shipping: 'pickup' });
+  const q = await shop.quote({ items: [{ id: ID, size, qty }], shipping: 'standard' });
   const ref = `YOYO-T${++n}`;
-  const o = { ref, status: 'pending', items: q.lines, subtotal: q.subtotal, discount: 0, code: null, shippingMethod: 'pickup', shippingCost: 0,
+  const o = { ref, status: 'pending', items: q.lines, subtotal: q.subtotal, discount: 0, code: null, shippingMethod: 'standard', shippingCost: 0,
     total: q.total, customer: { name: 'Ana Test', email: 'ana@test.cl', phone: '912345678' }, address: {}, createdAt: new Date().toISOString(), history: [] };
   await store.put('orders', ref, o);
   return o;
