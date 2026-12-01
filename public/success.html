@@ -27,9 +27,11 @@
     const d = await r.json();
     if (!r.ok) throw new Error(d.error || 'Error');
     const o = d.order;
+    let mail = ''; try { const l = JSON.parse(localStorage.getItem('yoyo_last')); if (l && l.ref === (d.order && d.order.ref)) mail = l.email || ''; } catch {}
     if (d.status === 'approved') {
       Cart.clear();
       show('✓', '¡Gracias por tu compra!', `<p>Tu pedido <b>${esc(o.ref)}</b> está confirmado${d.demo ? ' (simulación de demo)' : ''}. Guárdalo para seguirlo.</p>
+        <p style="color:#555;margin-top:6px">Te enviamos la confirmación${mail ? ' a <b>' + esc(mail) + '</b>' : ' a tu correo'}. Si no la ves en unos minutos, revisa la carpeta de spam. Cuando despachemos tu pedido te avisaremos por correo con el número de seguimiento de Blue Express.</p>
         <div class="box">${o.items.map((l) => `<div class="row-s" style="padding:4px 0"><span>${l.qty} × ${esc(l.name)} · ${esc(l.size)}</span><span>${clp(l.price * l.qty)}</span></div>`).join('')}
         <hr style="border:0;border-top:1px solid #d5d5d6;margin:12px 0">
         ${o.discount ? `<div class="row-s"><span>Descuento</span><span>−${clp(o.discount)}</span></div>` : ''}
@@ -37,7 +39,7 @@
         <div class="row-s big"><span>Total pagado</span><span>${clp(o.total)}</span></div></div>
         <a class="btn ghost" href="/pedido.html">Seguir mi pedido</a>`);
     } else if (d.status === 'pending' || d.status === 'in_process') {
-      show('…', 'Pago pendiente', `<p>Tu pedido <b>${esc(o.ref)}</b> está esperando la confirmación del pago. Te avisaremos cuando se acredite.</p>`);
+      show('…', 'Pago pendiente', `<p>Tu pedido <b>${esc(o.ref)}</b> está esperando la confirmación del pago. Te avisaremos por correo cuando se acredite.</p>`);
     } else show('✕', 'El pago no se completó', `<p>No se realizó ningún cobro. Tu carrito sigue guardado.</p><p><a class="btn ghost" href="/checkout.html">Volver a intentar</a></p>`);
   } catch (e) { show('!', 'No pudimos verificar el pago', `<p>${esc(e.message)}. Si pagaste, no te preocupes: te contactaremos.</p>`); }
 })();

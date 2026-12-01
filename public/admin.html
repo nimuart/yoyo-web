@@ -125,7 +125,7 @@ function renderTokenLogin(msg = '') {
 }
 
 function shell() {
-  $('#app').innerHTML = `<header><img src="/img/logo.png" alt="YOYO" style="height:30px;width:auto;filter:invert(1)"><nav>${[['resumen', 'Resumen'], ['pedidos', 'Pedidos'], ['productos', 'Productos'], ['codigos', 'Descuentos'], ['ajustes', 'Ajustes']].map(([k, v]) => `<button data-t="${k}" class="${tab === k ? 'on' : ''}">${v}</button>`).join('')}</nav>
+  $('#app').innerHTML = `<header><img src="/img/logo.png" alt="YOYO" style="height:30px;width:auto;filter:invert(1)"><nav>${[['resumen', 'Resumen'], ['pedidos', 'Pedidos'], ['productos', 'Productos'], ['codigos', 'Descuentos'], ['costos', 'Costos'], ['ajustes', 'Ajustes']].map(([k, v]) => `<button data-t="${k}" class="${tab === k ? 'on' : ''}">${v}</button>`).join('')}</nav>
     <a href="/" target="_blank" style="color:#bbb">Ver tienda ↗</a><button class="out" id="lo">Salir</button></header><main id="main"></main>
     <div class="modal" id="modal"><div id="mbody"></div></div>`;
   document.querySelectorAll('nav button').forEach((b) => b.onclick = () => { tab = b.dataset.t; shell(); render(); });
@@ -141,6 +141,7 @@ async function render() {
     if (tab === 'resumen') await viewStats(m);
     else if (tab === 'pedidos') await viewOrders(m);
     else if (tab === 'productos') await viewProducts(m);
+    else if (tab === 'costos') await viewCosts(m);
     else if (tab === 'ajustes') await viewSettings(m);
     else await viewCodes(m);
   } catch (e) { m.innerHTML = `<p class="msg">${esc(e.message)}</p>`; }
@@ -261,6 +262,51 @@ function productModal(p) {
     } catch (e) { $('#pm').textContent = e.message; }
   };
   if (p.id) $('#pdel').onclick = async () => { if (confirm('¿Eliminar este producto? Esta acción no se puede deshacer.')) { await api('product-delete', { id: p.id }); closeModal(); render(); } };
+}
+
+async function viewCosts(m) {
+  const [st, pr] = await Promise.all([api('login'), api('products')]);
+  const prod = (pr.products || []).find((p) => p.active !== false) || (pr.products || [])[0] || {};
+  const c = Object.assign({ units: 20, garments: 131800, dtf: 29971, other: 0, feePct: 3.19, ivaPct: 19, shipCharged: 3990, shipReal: 3990, price: prod.price || 30000, targetPct: 50 }, st.costs || {});
+  const f = (k, label, hint = '', step = 1) => `<div><label>${label}</label><input type="number" min="0" step="${step}" data-k="${k}" value="${c[k]}">${hint ? `<small style="color:var(--mut)">${hint}</small>` : ''}</div>`;
+  const n = (v) => '$' + Math.round(v).toLocaleString('es-CL');
+  const lock = st.isOwner ? '' : 'disabled';
+  m.innerHTML = `<div class="panel"><h2>Costos de la producción</h2>
+      <div class="grid2">${f('units', 'Poleras fabricadas')}${f('garments', 'Costo total de las poleras ($)')}${f('dtf', 'Costo total del DTF ($)')}${f('other', 'Otros costos totales ($)', 'Stickers, bolsas, etiquetas, etc.')}</div></div>
+    <div class="panel"><h2>Venta y comisión</h2>
+      <div class="grid2">${f('price', 'Precio de venta de la polera ($)', 'Se rellena con el precio actual del producto.')}${f('feePct', 'Comisión Mercado Pago (%)', 'Referencia oficial: 3,19% si recibes el dinero al instante; confírmalo en tu cuenta.', 0.01)}${f('ivaPct', 'IVA sobre la comisión (%)', 'Mercado Pago cobra la comisión + IVA.', 0.01)}${f('shipCharged', 'Envío que paga el cliente ($)', 'Envío estándar actual: $3.990.')}${f('shipReal', 'Costo real del envío para ti ($)', 'Lo que te cobra Blue Express.')}${f('targetPct', 'Margen que quieres ganar (%)', 'Para calcular el precio mínimo.')}</div>
+      <div class="row" style="margin-top:12px"><button class="btn sm" id="cst" ${lock}>Guardar</button><span class="msg" id="cmsg"></span></div>${st.isOwner ? '' : '<p style="font-size:13px;color:var(--mut)">Solo los dueños pueden guardar estos datos.</p>'}</div>
+    <div class="panel" id="cres"></div>`;
+  const read = () => { m.querySelectorAll('[data-k]').forEach((i) => { c[i.dataset.k] = Number(i.value) || 0; }); };
+  const calc = () => {
+    read();
+    const total = c.garments + c.dtf + c.other, unit = c.units ? total / c.units : 0;
+    const fr = (c.feePct / 100) * (1 + c.ivaPct / 100);
+    const paid = c.price + c.shipCharged, fee = paid * fr, shipLoss = c.shipReal - c.shipCharged;
+    const net = c.price - unit - fee - shipLoss, contrib = c.price - fee - shipLoss;
+    const be = contrib > 0 ? Math.ceil(total / contrib) : null;
+    const minP = (unit + c.shipCharged * fr + shipLoss) / (1 - fr - c.targetPct / 100);
+    const row = (a, b, bold) => `<div class="row sp" style="padding:6px 0;border-bottom:1px solid var(--line)${bold ? ';font-weight:700' : ''}"><span>${a}</span><span>${b}</span></div>`;
+    $('#cres').innerHTML = `<h2>Resultado por polera</h2>
+      ${row('Costo de fabricación (polera + DTF + otros)', n(unit))}
+      ${row('Precio de venta', n(c.price))}
+      ${row(`Comisión Mercado Pago (${(fr * 100).toFixed(2)}% sobre ${n(paid)} que paga el cliente)`, '− ' + n(fee))}
+      ${shipLoss ? row('Envío que pones tú', '− ' + n(shipLoss)) : ''}
+      ${row('Ganancia por polera', n(net), true)}
+      ${row('Margen', c.price ? (net / c.price * 100).toFixed(1) + '%' : '—', true)}
+      <h2 style="margin-top:20px">Resultado total</h2>
+      ${row('Inversión total', n(total))}
+      ${row(`Si vendes las ${c.units} poleras`, 'ganancia ' + n(net * c.units), true)}
+      ${row('Poleras para recuperar la inversión', be ? be + ' de ' + c.units : '—')}
+      ${row(`Precio mínimo para ganar ${c.targetPct}%`, isFinite(minP) && minP > 0 ? n(Math.ceil(minP / 10) * 10) : '—')}
+      <p style="font-size:12px;color:var(--mut);margin-top:10px">Cálculo para una polera por pedido. Si una compra usa un código de descuento, la ganancia baja. No incluye los stickers si no los anotas en "Otros costos".</p>`;
+  };
+  m.querySelectorAll('[data-k]').forEach((i) => i.oninput = calc);
+  calc();
+  $('#cst').onclick = async () => {
+    const t = $('#cmsg'); read();
+    try { await api('costs-save', c); t.style.color = 'var(--ok)'; t.textContent = 'Guardado.'; } catch (e) { t.style.color = 'var(--err)'; t.textContent = e.message; }
+  };
 }
 
 async function viewSettings(m) {

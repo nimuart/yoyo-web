@@ -142,3 +142,14 @@ test('editar un producto desde un formulario desactualizado se rechaza (no pisa 
   assert.equal(r.statusCode, 409);
   assert.equal((await store.get('products', 'p9')).name, 'Nombre B');
 });
+
+test('costos: los dueños los guardan, valores inválidos se rechazan y los extras no pueden', async () => {
+  const ok = { units: 20, garments: 131800, dtf: 29971, other: 0, feePct: 3.19, ivaPct: 19, shipCharged: 3990, shipReal: 3990, price: 30000, targetPct: 50 };
+  const r = await adm('costs-save', 'dueno@test.cl', ok);
+  assert.equal(r.statusCode, 200);
+  assert.equal((await adm('login', 'dueno@test.cl')).body.costs.garments, 131800);
+  assert.equal((await adm('costs-save', 'dueno@test.cl', { ...ok, dtf: -5 })).statusCode, 400);
+  assert.equal((await adm('costs-save', 'dueno@test.cl', { ...ok, price: 'abc' })).statusCode, 400);
+  await adm('admins-save', 'dueno@test.cl', { emails: ['amiga@test.cl'] });
+  assert.equal((await adm('costs-save', 'amiga@test.cl', ok)).statusCode, 403);
+});

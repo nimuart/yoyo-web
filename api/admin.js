@@ -100,7 +100,7 @@ module.exports = async (req, res) => {
           // Aviso si el token "real" es en realidad de una cuenta de prueba, o al revés.
           mpTest: acct.test === true, mpMismatch: acct.test != null && (mode === 'live') === acct.test,
           webhookSecret: mpLib.webhookSecrets().length > 0, adminTokenWeak: !process.env.ADMIN_SECRET && String(process.env.ADMIN_TOKEN || '').length < 20,
-          collectionImage: s.collectionImage || '', owners: auth.ownerEmails(), extraAdmins: s.adminEmails || [], maxExtra: auth.MAX_EXTRA,
+          collectionImage: s.collectionImage || '', costs: s.costs || null, owners: auth.ownerEmails(), extraAdmins: s.adminEmails || [], maxExtra: auth.MAX_EXTRA,
         });
       }
       case 'mode-set': {
@@ -117,6 +117,19 @@ module.exports = async (req, res) => {
         if (u && (!/^(https:\/\/|\/img\/)/.test(u) || u.length > 500)) return res.status(400).json({ error: 'La imagen debe empezar con https:// o /img/' });
         await settings.update({ collectionImage: u }, who);
         return res.status(200).json({ ok: true, collectionImage: u });
+      }
+      case 'costs-save': {
+        // Datos de la calculadora de costos (solo dueños: son números internos del negocio).
+        if (!isOwner) return res.status(403).json({ error: 'Solo los dueños pueden guardar los costos' });
+        const KEYS = ['units', 'garments', 'dtf', 'other', 'feePct', 'ivaPct', 'shipCharged', 'shipReal', 'price', 'targetPct'];
+        const c = {};
+        for (const k of KEYS) {
+          const n = Number(b[k]);
+          if (!Number.isFinite(n) || n < 0 || n > 1e9) return res.status(400).json({ error: `Valor inválido en ${k}` });
+          c[k] = n;
+        }
+        await settings.update({ costs: c }, who);
+        return res.status(200).json({ ok: true, costs: c });
       }
       case 'admins-save': {
         if (!isOwner) return res.status(403).json({ error: 'Solo los dueños pueden cambiar los accesos' });
