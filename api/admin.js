@@ -121,9 +121,10 @@ module.exports = async (req, res) => {
       case 'costs-save': {
         // Datos de la calculadora de costos (solo dueños: son números internos del negocio).
         if (!isOwner) return res.status(403).json({ error: 'Solo los dueños pueden guardar los costos' });
-        const KEYS = ['units', 'garments', 'dtf', 'other', 'feePct', 'ivaPct', 'shipCharged', 'shipReal', 'price', 'targetPct'];
+        const KEYS = ['units', 'garments', 'dtf', 'other', 'feePct', 'ivaPct', 'shipCharged', 'shipReal', 'price', 'targetPct', 'freeShip', 'ivaMode'];
         const c = {};
         for (const k of KEYS) {
+          if (b[k] === undefined && (k === 'freeShip' || k === 'ivaMode')) continue; // interruptores opcionales
           const n = Number(b[k]);
           if (!Number.isFinite(n) || n < 0 || n > 1e9) return res.status(400).json({ error: `Valor inválido en ${k}` });
           c[k] = n;

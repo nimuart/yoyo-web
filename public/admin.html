@@ -267,41 +267,58 @@ function productModal(p) {
 async function viewCosts(m) {
   const [st, pr] = await Promise.all([api('login'), api('products')]);
   const prod = (pr.products || []).find((p) => p.active !== false) || (pr.products || [])[0] || {};
-  const c = Object.assign({ units: 20, garments: 131800, dtf: 29971, other: 0, feePct: 3.19, ivaPct: 19, shipCharged: 3990, shipReal: 3990, price: prod.price || 30000, targetPct: 50 }, st.costs || {});
+  const c = Object.assign({ units: 20, garments: 131800, dtf: 29971, other: 0, feePct: 3.19, ivaPct: 19, shipCharged: 3990, shipReal: 3990, price: prod.price || 30000, targetPct: 50, freeShip: 1, ivaMode: 0 }, st.costs || {});
   const f = (k, label, hint = '', step = 1) => `<div><label>${label}</label><input type="number" min="0" step="${step}" data-k="${k}" value="${c[k]}">${hint ? `<small style="color:var(--mut)">${hint}</small>` : ''}</div>`;
+  const chk = (k, label, hint) => `<label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--ink);cursor:pointer;padding:10px 12px;border:1px solid var(--line);border-radius:10px"><input type="checkbox" data-c="${k}" ${c[k] ? 'checked' : ''} style="width:auto;margin-top:3px"><span><b>${label}</b><br><small style="color:var(--mut)">${hint}</small></span></label>`;
   const n = (v) => '$' + Math.round(v).toLocaleString('es-CL');
   const lock = st.isOwner ? '' : 'disabled';
   m.innerHTML = `<div class="panel"><h2>Costos de la producción</h2>
       <div class="grid2">${f('units', 'Poleras fabricadas')}${f('garments', 'Costo total de las poleras ($)')}${f('dtf', 'Costo total del DTF ($)')}${f('other', 'Otros costos totales ($)', 'Stickers, bolsas, etiquetas, etc.')}</div></div>
     <div class="panel"><h2>Venta y comisión</h2>
-      <div class="grid2">${f('price', 'Precio de venta de la polera ($)', 'Se rellena con el precio actual del producto.')}${f('feePct', 'Comisión Mercado Pago (%)', 'Referencia oficial: 3,19% si recibes el dinero al instante; confírmalo en tu cuenta.', 0.01)}${f('ivaPct', 'IVA sobre la comisión (%)', 'Mercado Pago cobra la comisión + IVA.', 0.01)}${f('shipCharged', 'Envío que paga el cliente ($)', 'Envío estándar actual: $3.990.')}${f('shipReal', 'Costo real del envío para ti ($)', 'Lo que te cobra Blue Express.')}${f('targetPct', 'Margen que quieres ganar (%)', 'Para calcular el precio mínimo.')}</div>
+      <div style="display:grid;gap:10px;margin-bottom:14px">${chk('freeShip', 'Envío gratis (el envío va incluido en el precio)', 'Activado: el cliente paga solo el precio de la polera y el envío lo pones tú. Desactivado: el cliente paga el envío aparte.')}${chk('ivaMode', 'Descontar el IVA (si ya inicié actividades en el SII)', 'Activado: el precio se toma con IVA incluido y se muestra la ganancia sin el IVA que se le debe al SII. Supone que tus costos vienen con factura.')}</div>
+      <div class="grid2">${f('price', 'Precio de venta de la polera ($)', 'Se rellena con el precio actual del producto. Es el precio final que ve el cliente.')}${f('feePct', 'Comisión Mercado Pago (%, sin IVA)', 'Referencia oficial: 3,19% si recibes el dinero al instante. Confírmalo en tu cuenta.', 0.01)}${f('ivaPct', 'IVA que se suma a esa comisión (%)', 'Mercado Pago cobra la comisión + IVA.', 0.01)}${f('shipCharged', 'Envío que paga el cliente ($)', 'Solo se usa con "envío gratis" desactivado. Envío estándar actual: $3.990.')}${f('shipReal', 'Costo real del envío para ti ($)', 'Lo que te cobra Blue Express por cada pedido.')}${f('targetPct', 'Margen que quieres ganar (%)', 'Para calcular el precio mínimo.')}</div>
       <div class="row" style="margin-top:12px"><button class="btn sm" id="cst" ${lock}>Guardar</button><span class="msg" id="cmsg"></span></div>${st.isOwner ? '' : '<p style="font-size:13px;color:var(--mut)">Solo los dueños pueden guardar estos datos.</p>'}</div>
     <div class="panel" id="cres"></div>`;
-  const read = () => { m.querySelectorAll('[data-k]').forEach((i) => { c[i.dataset.k] = Number(i.value) || 0; }); };
+  const read = () => {
+    m.querySelectorAll('[data-k]').forEach((i) => { c[i.dataset.k] = Number(i.value) || 0; });
+    m.querySelectorAll('[data-c]').forEach((i) => { c[i.dataset.c] = i.checked ? 1 : 0; });
+  };
+  // Cifras por polera para un escenario de envío (gratis o cobrado aparte). Con IVA activado todo se pasa a neto (÷ 1,19).
+  const scen = (free) => {
+    const total = c.garments + c.dtf + c.other, unit = c.units ? total / c.units : 0;
+    const iva = 1 + c.ivaPct / 100, fr = (c.feePct / 100) * iva, div = c.ivaMode ? iva : 1;
+    const sc = free ? 0 : c.shipCharged, paid = c.price + sc, fee = paid * fr, shipLoss = c.shipReal - sc;
+    const net = (c.price - unit - fee - shipLoss) / div, contrib = (c.price - fee - shipLoss) / div;
+    // Precio mínimo: costos / (1 - comisión - margen objetivo). El margen es el mismo con o sin IVA.
+    const minP = (unit + sc * fr + shipLoss) / (1 - fr - c.targetPct / 100);
+    return { total, unit, fr, sc, paid, fee, shipLoss, net, contrib, minP, ivaDebt: c.ivaMode ? paid - paid / iva : 0, div };
+  };
   const calc = () => {
     read();
-    const total = c.garments + c.dtf + c.other, unit = c.units ? total / c.units : 0;
-    const fr = (c.feePct / 100) * (1 + c.ivaPct / 100);
-    const paid = c.price + c.shipCharged, fee = paid * fr, shipLoss = c.shipReal - c.shipCharged;
-    const net = c.price - unit - fee - shipLoss, contrib = c.price - fee - shipLoss;
-    const be = contrib > 0 ? Math.ceil(total / contrib) : null;
-    const minP = (unit + c.shipCharged * fr + shipLoss) / (1 - fr - c.targetPct / 100);
+    const r = scen(!!c.freeShip);
+    const be = r.contrib > 0 ? Math.ceil((r.total / r.div) / r.contrib) : null;
     const row = (a, b, bold) => `<div class="row sp" style="padding:6px 0;border-bottom:1px solid var(--line)${bold ? ';font-weight:700' : ''}"><span>${a}</span><span>${b}</span></div>`;
-    $('#cres').innerHTML = `<h2>Resultado por polera</h2>
-      ${row('Costo de fabricación (polera + DTF + otros)', n(unit))}
-      ${row('Precio de venta', n(c.price))}
-      ${row(`Comisión Mercado Pago (${(fr * 100).toFixed(2)}% sobre ${n(paid)} que paga el cliente)`, '− ' + n(fee))}
-      ${shipLoss ? row('Envío que pones tú', '− ' + n(shipLoss)) : ''}
-      ${row('Ganancia por polera', n(net), true)}
-      ${row('Margen', c.price ? (net / c.price * 100).toFixed(1) + '%' : '—', true)}
+    const sinIva = c.ivaMode ? ' <small style="color:var(--mut)">sin IVA</small>' : '';
+    $('#cres').innerHTML = `<h2>Resultado por polera · ${c.freeShip ? 'envío gratis' : 'envío cobrado aparte'}</h2>
+      ${row('Precio que paga el cliente', n(r.paid) + (r.sc ? ` <small style="color:var(--mut)">(polera ${n(c.price)} + envío ${n(r.sc)})</small>` : ''))}
+      ${c.ivaMode ? row('IVA incluido en ese precio (va al SII)', '− ' + n(r.ivaDebt)) : ''}
+      ${row('Costo de fabricación (polera + DTF + otros)', '− ' + n(r.unit / r.div) + sinIva)}
+      ${row(`Comisión Mercado Pago (${(r.fr * 100).toFixed(2)}% con IVA, sobre ${n(r.paid)})`, '− ' + n(r.fee / r.div) + sinIva)}
+      ${row(c.freeShip ? 'Envío que pagas tú a Blue Express' : 'Envío: pagas ' + n(c.shipReal) + ', cobras ' + n(r.sc), '− ' + n(r.shipLoss / r.div) + sinIva)}
+      ${row('Ganancia por polera' + (c.ivaMode ? ' (sin IVA)' : ''), n(r.net), true)}
+      ${row('Margen sobre la venta', r.paid ? (r.net / (r.paid / r.div) * 100).toFixed(1) + '%' : '—', true)}
       <h2 style="margin-top:20px">Resultado total</h2>
-      ${row('Inversión total', n(total))}
-      ${row(`Si vendes las ${c.units} poleras`, 'ganancia ' + n(net * c.units), true)}
+      ${row('Inversión total' + (c.ivaMode ? ' (sin IVA)' : ''), n(r.total / r.div))}
+      ${row(`Si vendes las ${c.units} poleras`, 'ganancia ' + n(r.net * c.units), true)}
       ${row('Poleras para recuperar la inversión', be ? be + ' de ' + c.units : '—')}
-      ${row(`Precio mínimo para ganar ${c.targetPct}%`, isFinite(minP) && minP > 0 ? n(Math.ceil(minP / 10) * 10) : '—')}
-      <p style="font-size:12px;color:var(--mut);margin-top:10px">Cálculo para una polera por pedido. Si una compra usa un código de descuento, la ganancia baja. No incluye los stickers si no los anotas en "Otros costos".</p>`;
+      ${row(`Precio mínimo para ganar ${c.targetPct}%`, isFinite(r.minP) && r.minP > 0 ? n(Math.ceil(r.minP / 10) * 10) : '—')}
+      <h2 style="margin-top:20px">Comparación de envío</h2>
+      ${row('Envío gratis (incluido en el precio)', n(scen(true).net) + ' por polera')}
+      ${row('Envío cobrado aparte (' + n(c.shipCharged) + ')', n(scen(false).net) + ' por polera')}
+      <p style="font-size:12px;color:var(--mut);margin-top:10px">Cálculo para una polera por pedido. Con un código de descuento la ganancia baja. Es una guía: para impuestos consulta con un contador. Cambiar a envío gratis aquí solo simula; la tienda sigue cobrando el envío hasta que se cambie en su configuración.</p>`;
   };
   m.querySelectorAll('[data-k]').forEach((i) => i.oninput = calc);
+  m.querySelectorAll('[data-c]').forEach((i) => i.onchange = calc);
   calc();
   $('#cst').onclick = async () => {
     const t = $('#cmsg'); read();
