@@ -66,16 +66,21 @@
   $('#mini').innerHTML = cart.map((l) => { const p = shop.products.find((x) => x.id === l.id);
     return `<div class="mini"><div class="th">${tee(p)}<span class="q">${l.qty}</span></div><div><b>${esc(p.name)}</b><small>Talla ${esc(l.size)}</small></div><span>${clp(p.price * l.qty)}</span></div>`; }).join('');
 
-  const shipCost = () => { const m = shop.shipping.find((s) => s.id === method); return m.price; };
+  // Misma regla que el servidor: el envío estándar va incluido si todos los productos lo traen para esa región.
+  const inRM = () => /^metropolitana/i.test($('#region').value);
+  const included = () => cart.every((l) => { const f = shop.products.find((p) => p.id === l.id).freeShip; return f === 'all' || (f === 'rm' && inRM()); });
+  const priceOf = (s) => (s.id === 'standard' && included() ? 0 : s.price);
+  const shipCost = () => priceOf(shop.shipping.find((s) => s.id === method));
   function totals() {
     $('#sSub').textContent = clp(sub);
     $('#rDisc').hidden = !discount; $('#sDisc').textContent = '−' + clp(discount);
     const c = shipCost(); $('#sShip').textContent = c ? clp(c) : 'Gratis'; $('#sTot').textContent = clp(sub - discount + c);
     $('#addr').hidden = method === 'pickup';
-    $('#ship').innerHTML = shop.shipping.map((s) => { const c2 = s.price;
-      return `<label class="opt"><input type="radio" name="ship" value="${s.id}" ${s.id === method ? 'checked' : ''}><div><b>${esc(s.name)}</b><small>${esc(s.desc)}</small></div><span class="p">${c2 ? clp(c2) : 'Gratis'}</span></label>`; }).join('');
+    $('#ship').innerHTML = shop.shipping.map((s) => { const c2 = priceOf(s); const inc = s.id === 'standard' && c2 === 0;
+      return `<label class="opt"><input type="radio" name="ship" value="${s.id}" ${s.id === method ? 'checked' : ''}><div><b>${esc(s.name)}</b><small>${inc ? 'Envío incluido en tu compra · ' : ''}${esc(s.desc)}</small></div><span class="p">${c2 ? clp(c2) : (inc ? 'Incluido' : 'Gratis')}</span></label>`; }).join('');
   }
   totals();
+  $('#region').addEventListener('change', totals);
   $('#ship').addEventListener('change', (e) => { if (e.target.name === 'ship') { method = e.target.value; totals(); } });
 
   $('#applyCode').addEventListener('click', async () => {

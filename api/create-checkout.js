@@ -20,7 +20,7 @@ module.exports = async (req, res) => {
     const address = { region: clean(a.region), comuna: clean(a.comuna), street: clean(a.street, 160), extra: clean(a.extra, 80), notes: clean(a.notes, 300) };
     if (method !== 'pickup' && (!address.region || !address.comuna || address.street.length < 4)) throw shop.err(400, 'Completa la dirección de envío');
 
-    const q = await shop.quote({ items: b.items, code: b.code, shipping: method });
+    const q = await shop.quote({ items: b.items, code: b.code, shipping: method, region: address.region });
     const ref = shop.newRef();
     const now = new Date().toISOString();
     const mode = await mp.currentMode(); // 'test' | 'live' (se elige en el panel) o null = sin pagos configurados

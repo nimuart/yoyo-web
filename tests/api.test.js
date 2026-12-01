@@ -148,3 +148,16 @@ test('seguimiento de pedido: un pedido sin datos de cliente nunca se entrega, y 
   assert.equal((await call(order, { query: { ref: 'YOYO-SINCLI', email: 'ana@test.cl' }, ip: '10.7.2.1' })).statusCode, 404);
   assert.equal((await call(order, { method: 'POST', query: { ref: 'YOYO-SINCLI', email: 'ana@test.cl' }, ip: '10.7.2.2' })).statusCode, 405);
 });
+
+test('envío incluido: solo estándar, solo en la región configurada y solo si todo el carrito lo trae', async () => {
+  const store = require('../lib/store');
+  const p = await store.get('products', 'yoyo-dojo');
+  const items = [{ id: 'yoyo-dojo', size: 'M', qty: 1 }];
+  const ship = async (shipping, region, freeShip) => { await store.put('products', 'yoyo-dojo', { ...p, freeShip }); return (await shop.quote({ items, shipping, region })).shippingCost; };
+  assert.equal(await ship('standard', 'Metropolitana de Santiago', ''), 3990);
+  assert.equal(await ship('standard', 'Metropolitana de Santiago', 'rm'), 0);
+  assert.equal(await ship('standard', 'Biobío', 'rm'), 3990);
+  assert.equal(await ship('standard', 'Biobío', 'all'), 0);
+  assert.equal(await ship('express', 'Metropolitana de Santiago', 'all'), 6990);
+  await store.put('products', 'yoyo-dojo', p);
+});

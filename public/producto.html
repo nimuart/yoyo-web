@@ -69,7 +69,7 @@
       <div class="acc">
         <details open><summary>Detalles del producto</summary><ul>${p.details.map((d) => `<li>${esc(d)}</li>`).join('')}</ul></details>
         <details id="guia"><summary>Guía de tallas</summary>${guide}</details>
-        <details><summary>Envíos y cambios</summary><p>Despachamos a todo Chile en 3–5 días hábiles. Tienes 30 días para cambiar tu talla.</p></details>
+        <details><summary>Envíos y cambios</summary><p>${p.freeShip === 'all' ? 'Envío incluido a todo Chile. ' : p.freeShip === 'rm' ? 'Envío incluido en la Región Metropolitana. ' : ''}Despachamos a todo Chile en 3–5 días hábiles. Tienes 30 días para cambiar tu talla.</p></details>
       </div>
     </div></div>`;
 

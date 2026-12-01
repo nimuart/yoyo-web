@@ -249,6 +249,7 @@ function productModal(p) {
       <div><label>Color de la polera</label><input id="pcol" type="color" value="${p.color}"></div><div><label>Color del estampado</label><input id="pink" type="color" value="${p.ink}"></div>
       <div><label>Estampado</label><select id="part">${['moon', 'wave', 'peak', 'pine', 'sun'].map((a) => `<option ${a === p.art ? 'selected' : ''}>${a}</option>`).join('')}</select></div>
       <div><label>Etiqueta (ej. Nuevo)</label><input id="ptag" value="${esc(p.tag || '')}"></div>
+      <div class="full"><label>Envío incluido en el precio</label><select id="pfs">${[['', 'No: el cliente paga el envío'], ['rm', 'Sí, solo en la Región Metropolitana'], ['all', 'Sí, a todo Chile']].map(([v, t]) => `<option value="${v}" ${v === (p.freeShip || '') ? 'selected' : ''}>${t}</option>`).join('')}</select><small style="color:var(--mut)">Aplica al envío estándar de Blue Express. El envío express y las otras regiones se cobran normal. Si el carrito lleva productos sin envío incluido, se cobra el envío.</small></div>
       <div class="full"><label>Stock por talla</label><div class="sizes">${sizes.map((s) => `<div><label>${esc(s)}</label><input type="number" min="0" data-s="${esc(s)}" value="${p.stock[s] ?? 0}"></div>`).join('')}</div></div>
       <div class="full"><label><input type="checkbox" id="pa" ${p.active !== false ? 'checked' : ''} style="width:auto"> Visible en la tienda</label></div></div>
     <div class="row" style="margin-top:14px"><button class="btn" id="ps">Guardar</button>${p.id ? '<button class="btn red" id="pdel">Eliminar</button>' : ''}<span class="msg" id="pm"></span></div>`);
@@ -257,7 +258,7 @@ function productModal(p) {
     try {
       await api('product-save', { product: { id: p.id, baseUpdatedAt: p.updatedAt, name: $('#pn').value, price: $('#pp').value, category: $('#pc').value, description: $('#pd').value,
         details: $('#pl').value.split('\n').map((x) => x.trim()).filter(Boolean), images: $('#pi').value.split('\n').map((x) => x.trim()).filter(Boolean), color: $('#pcol').value, ink: $('#pink').value,
-        art: $('#part').value, tag: $('#ptag').value, stock, active: $('#pa').checked } });
+        art: $('#part').value, tag: $('#ptag').value, freeShip: $('#pfs').value, stock, active: $('#pa').checked } });
       closeModal(); render();
     } catch (e) { $('#pm').textContent = e.message; }
   };

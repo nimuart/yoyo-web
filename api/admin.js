@@ -216,7 +216,7 @@ module.exports = async (req, res) => {
         const images = (Array.isArray(p.images) ? p.images : []).map((u) => String(u).trim()).filter((u) => /^(https:\/\/|\/img\/)/.test(u)).slice(0, 8);
         const out = {
           ...prev, id, name, price, category: String(p.category || 'Clásica').slice(0, 30), color: hex(p.color, '#141414'), ink: hex(p.ink, '#ffffff'),
-          art: ['moon', 'wave', 'peak', 'pine', 'sun'].includes(p.art) ? p.art : 'wave', tag: String(p.tag || '').slice(0, 20),
+          art: ['moon', 'wave', 'peak', 'pine', 'sun'].includes(p.art) ? p.art : 'wave', tag: String(p.tag || '').slice(0, 20), freeShip: ['rm', 'all'].includes(p.freeShip) ? p.freeShip : '',
           description: String(p.description || '').slice(0, 600), details: (Array.isArray(p.details) ? p.details : []).map((d) => String(d).slice(0, 120)).filter(Boolean).slice(0, 10),
           image: images[0] || '', images, stock, active: p.active !== false, createdAt: prev.createdAt || new Date().toISOString(), updatedAt: new Date().toISOString(),
         };
