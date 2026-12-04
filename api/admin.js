@@ -185,6 +185,7 @@ module.exports = async (req, res) => {
         products.forEach((p) => Object.entries(p.stock || {}).forEach(([s, n]) => { if (n <= 3) low.push({ product: p.name, size: s, stock: n }); }));
         const today = new Date().toISOString().slice(0, 10);
         return res.status(200).json({
+          stock: products.filter((p) => p.active !== false).map((p) => ({ name: p.name, sizes: p.stock || {} })),
           money: finance.sheet(paid, (await settings.get()).costs),
           revenue: paid.reduce((s, o) => s + o.total, 0), orders: paid.length,
           pending: orders.filter((o) => o.status === 'pending').length,
