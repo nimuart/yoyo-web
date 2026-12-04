@@ -175,7 +175,7 @@ function bindOrders(root, list) { root.querySelectorAll('tr[data-r]').forEach((t
 
 async function viewOrders(m) {
   const { orders } = await api('orders');
-  m.innerHTML = `<div class="panel"><div class="row sp"><h2>Pedidos (${orders.length})</h2><div class="row"><button class="btn sm" id="msale">+ Venta manual</button><button class="btn sec sm" id="csv" title="Pedidos pagados o en preparación con envío, para cargar en Blue Express">Exportar despachos Blue Express (CSV)</button><select id="flt" style="width:auto"><option value="">Todos</option>${Object.entries(LABEL).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div></div><span class="msg" id="csvmsg"></span><div class="row" style="margin:8px 0"><button class="btn sec sm" id="barch" disabled>Archivar seleccionados</button></div><div id="ot"></div></div>
+  m.innerHTML = `<div class="panel"><div class="row sp"><h2>Pedidos (${orders.filter((o) => !o.archived).length})</h2><div class="row"><button class="btn sm" id="msale">+ Venta manual</button><button class="btn sec sm" id="csv" title="Pedidos pagados o en preparación con envío, para cargar en Blue Express">Exportar despachos Blue Express (CSV)</button><select id="flt" style="width:auto"><option value="">Por estado…</option>${Object.entries(LABEL).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div></div><span class="msg" id="csvmsg"></span><div class="row" id="tabs" style="margin:10px 0 0;flex-wrap:wrap"></div><div class="row" style="margin:8px 0"><button class="btn sec sm" id="barch" disabled>Archivar seleccionados</button></div><div id="ot"></div></div>
     <div class="panel"><h2>Archivo</h2><div id="arch"></div></div>`;
   // Casillas: marcar filas y archivar (o desarchivar) varias de una vez.
   const bindSelect = (box, btn, archived) => {
@@ -187,7 +187,17 @@ async function viewOrders(m) {
     btn.onclick = async () => { btn.disabled = true; try { await api('order-archive', { refs: sel(), archived }); render(); } catch (e) { $('#csvmsg').textContent = e.message; upd(); } };
     upd();
   };
-  const draw = () => { const f = $('#flt').value; const l = orders.filter((o) => !o.archived && (!f || o.status === f)); $('#ot').innerHTML = ordersTable(l, true); bindOrders($('#ot'), l); bindSelect($('#ot'), $('#barch'), true); };
+  // Vistas rápidas (solo pedidos sin archivar). Pagados = cobrados y aún no entregados; Terminados = entregados.
+  const VIEWS = [['all', 'Todos', () => true], ['paid', 'Pagados', (o) => ['paid', 'preparing', 'shipped'].includes(o.status)], ['done', 'Terminados', (o) => o.status === 'delivered']];
+  const active = orders.filter((o) => !o.archived);
+  let view = 'all';
+  const draw = () => {
+    const f = $('#flt').value;
+    const l = active.filter((o) => (f ? o.status === f : VIEWS.find((v) => v[0] === view)[2](o)));
+    $('#tabs').innerHTML = VIEWS.map(([id, label, test]) => `<button class="btn sm${!f && id === view ? '' : ' sec'}" data-view="${id}">${label} (${active.filter(test).length})</button>`).join('');
+    $('#tabs').querySelectorAll('[data-view]').forEach((b) => b.onclick = () => { view = b.dataset.view; $('#flt').value = ''; draw(); });
+    $('#ot').innerHTML = ordersTable(l, true); bindOrders($('#ot'), l); bindSelect($('#ot'), $('#barch'), true);
+  };
   // Archivo: una carpeta por diseño de polera.
   const folders = new Map();
   orders.filter((o) => o.archived).forEach((o) => {
