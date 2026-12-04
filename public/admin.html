@@ -41,7 +41,7 @@ label{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}
 .msg{color:var(--err);font-size:13px;min-height:1em}
 .low{color:var(--err);font-weight:600}
 input[type=color]{height:42px;padding:4px;cursor:pointer}
-@media(max-width:700px){.grid2{grid-template-columns:1fr}.hide-m{display:none}
+@media(max-width:700px){.grid2{grid-template-columns:1fr}.hide-m{display:none}th,td{padding-left:4px;padding-right:4px;font-size:13px}td .pill{padding:1px 7px;font-size:11px}
   header{flex-wrap:wrap;height:auto;padding:8px 12px;gap:8px}header img{order:1}header a{order:2;margin-left:auto}header .out{order:3}
   nav{order:4;flex-basis:100%;overflow-x:auto}nav button{white-space:nowrap;padding:6px 10px}}
 </style>
@@ -169,7 +169,7 @@ async function viewStats(m) {
 
 function ordersTable(list) {
   if (!list.length) return '<p>Aún no hay pedidos.</p>';
-  return `<table><tr><th>Pedido</th><th class="hide-m">Fecha</th><th>Cliente</th><th>Total</th><th>Estado</th></tr>${list.map((o) => `<tr class="click st-${esc(o.status)}" data-r="${esc(o.ref)}"><td><b>${esc(o.ref)}</b>${o.manual ? ' <span class="pill">Manual</span>' : ''}${o.oversold ? ' <span class="low" title="Se vendió más de lo que había en stock">⚠ sobreventa</span>' : ''}${o.mode === 'test' ? ' <span class="pill pending" title="Pagado con la cuenta de prueba: no despachar">PRUEBA</span>' : ''}</td><td class="hide-m">${fmt(o.createdAt)}</td><td>${esc(o.customer.name)}</td><td>${clp(o.total)}</td><td><span class="pill ${o.status}">${LABEL[o.status]}</span></td></tr>`).join('')}</table>`;
+  return `<table><tr><th>Pedido</th><th class="hide-m">Fecha</th><th>Cliente</th><th>Talla</th><th>Total</th><th>Estado</th></tr>${list.map((o) => `<tr class="click st-${esc(o.status)}" data-r="${esc(o.ref)}"><td><b>${esc(o.ref)}</b>${o.manual ? ' <span class="pill">Manual</span>' : ''}${['preparing', 'shipped', 'delivered'].includes(o.status) ? (o.total > 0 ? ' <span class="pill paid">Pagado</span>' : ' <span class="pill">Regalo</span>') : ''}${o.oversold ? ' <span class="low" title="Se vendió más de lo que había en stock">⚠ sobreventa</span>' : ''}${o.mode === 'test' ? ' <span class="pill pending" title="Pagado con la cuenta de prueba: no despachar">PRUEBA</span>' : ''}</td><td class="hide-m">${fmt(o.createdAt)}</td><td>${esc(o.customer.name)}</td><td><b>${(o.items || []).map((l) => esc(l.size) + (l.qty > 1 ? ' ×' + l.qty : '')).join(', ')}</b></td><td>${clp(o.total)}</td><td><span class="pill ${o.status}">${LABEL[o.status]}</span></td></tr>`).join('')}</table>`;
 }
 function bindOrders(root, list) { root.querySelectorAll('tr[data-r]').forEach((tr) => tr.onclick = () => orderModal(list.find((o) => o.ref === tr.dataset.r))); }
 
