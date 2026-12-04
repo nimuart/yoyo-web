@@ -167,16 +167,36 @@ async function viewStats(m) {
   $('#te').onclick = async () => { const t = $('#tm'); t.style.color = 'var(--mut)'; t.textContent = 'Enviando…'; try { const r = await api('test-email', {}); t.style.color = 'var(--ok)'; t.textContent = 'Enviado a ' + r.to; } catch (e) { t.style.color = 'var(--err)'; t.textContent = e.message; } };
 }
 
-function ordersTable(list) {
+function ordersTable(list, select = false) {
   if (!list.length) return '<p>Aún no hay pedidos.</p>';
-  return `<table><tr><th>Pedido</th><th class="hide-m">Fecha</th><th>Cliente</th><th>Talla</th><th>Total</th><th>Estado</th></tr>${list.map((o) => `<tr class="click st-${esc(o.status)}" data-r="${esc(o.ref)}"><td><b>${esc(o.ref)}</b>${o.manual ? ' <span class="pill">Manual</span>' : ''}${['preparing', 'shipped', 'delivered'].includes(o.status) ? (o.total > 0 ? ' <span class="pill paid">Pagado</span>' : ' <span class="pill">Regalo</span>') : ''}${o.oversold ? ' <span class="low" title="Se vendió más de lo que había en stock">⚠ sobreventa</span>' : ''}${o.mode === 'test' ? ' <span class="pill pending" title="Pagado con la cuenta de prueba: no despachar">PRUEBA</span>' : ''}</td><td class="hide-m">${fmt(o.createdAt)}</td><td>${esc(o.customer.name)}</td><td><b>${(o.items || []).map((l) => esc(l.size) + (l.qty > 1 ? ' ×' + l.qty : '')).join(', ')}</b></td><td>${clp(o.total)}</td><td><span class="pill ${o.status}">${LABEL[o.status]}</span></td></tr>`).join('')}</table>`;
+  return `<table><tr>${select ? '<th style="width:28px"><input type="checkbox" class="selall" aria-label="Seleccionar todos" style="width:auto"></th>' : ''}<th>Pedido</th><th class="hide-m">Fecha</th><th>Cliente</th><th>Talla</th><th>Total</th><th>Estado</th></tr>${list.map((o) => `<tr class="click st-${esc(o.status)}" data-r="${esc(o.ref)}">${select ? `<td class="selc"><input type="checkbox" class="sel" value="${esc(o.ref)}" aria-label="Seleccionar ${esc(o.ref)}" style="width:auto"></td>` : ''}<td><b>${esc(o.ref)}</b>${o.manual ? ' <span class="pill">Manual</span>' : ''}${['preparing', 'shipped', 'delivered'].includes(o.status) ? (o.total > 0 ? ' <span class="pill paid">Pagado</span>' : ' <span class="pill">Regalo</span>') : ''}${o.oversold ? ' <span class="low" title="Se vendió más de lo que había en stock">⚠ sobreventa</span>' : ''}${o.mode === 'test' ? ' <span class="pill pending" title="Pagado con la cuenta de prueba: no despachar">PRUEBA</span>' : ''}</td><td class="hide-m">${fmt(o.createdAt)}</td><td>${esc(o.customer.name)}</td><td><b>${(o.items || []).map((l) => esc(l.size) + (l.qty > 1 ? ' ×' + l.qty : '')).join(', ')}</b></td><td>${clp(o.total)}</td><td><span class="pill ${o.status}">${LABEL[o.status]}</span></td></tr>`).join('')}</table>`;
 }
 function bindOrders(root, list) { root.querySelectorAll('tr[data-r]').forEach((tr) => tr.onclick = () => orderModal(list.find((o) => o.ref === tr.dataset.r))); }
 
 async function viewOrders(m) {
   const { orders } = await api('orders');
-  m.innerHTML = `<div class="panel"><div class="row sp"><h2>Pedidos (${orders.length})</h2><div class="row"><button class="btn sm" id="msale">+ Venta manual</button><button class="btn sec sm" id="csv" title="Pedidos pagados o en preparación con envío, para cargar en Blue Express">Exportar despachos Blue Express (CSV)</button><select id="flt" style="width:auto"><option value="">Todos</option>${Object.entries(LABEL).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}<option value="archived">Archivados (${orders.filter((o) => o.archived).length})</option></select></div></div><span class="msg" id="csvmsg"></span><div id="ot"></div></div>`;
-  const draw = () => { const f = $('#flt').value; const l = orders.filter((o) => (f === 'archived' ? o.archived : !o.archived && (!f || o.status === f))); $('#ot').innerHTML = ordersTable(l); bindOrders($('#ot'), l); };
+  m.innerHTML = `<div class="panel"><div class="row sp"><h2>Pedidos (${orders.length})</h2><div class="row"><button class="btn sm" id="msale">+ Venta manual</button><button class="btn sec sm" id="csv" title="Pedidos pagados o en preparación con envío, para cargar en Blue Express">Exportar despachos Blue Express (CSV)</button><select id="flt" style="width:auto"><option value="">Todos</option>${Object.entries(LABEL).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div></div><span class="msg" id="csvmsg"></span><div class="row" style="margin:8px 0"><button class="btn sec sm" id="barch" disabled>Archivar seleccionados</button></div><div id="ot"></div></div>
+    <div class="panel"><h2>Archivo</h2><div id="arch"></div></div>`;
+  // Casillas: marcar filas y archivar (o desarchivar) varias de una vez.
+  const bindSelect = (box, btn, archived) => {
+    const sel = () => [...box.querySelectorAll('.sel:checked')].map((i) => i.value);
+    const upd = () => { const n = sel().length; btn.disabled = !n; btn.textContent = (archived ? 'Archivar' : 'Desarchivar') + ' seleccionados' + (n ? ` (${n})` : ''); };
+    box.querySelectorAll('.selc, .sel, .selall').forEach((el) => el.addEventListener('click', (e) => e.stopPropagation()));
+    box.querySelectorAll('.sel').forEach((i) => i.onchange = upd);
+    box.querySelectorAll('.selall').forEach((a) => a.onchange = () => { a.closest('table').querySelectorAll('.sel').forEach((i) => { i.checked = a.checked; }); upd(); });
+    btn.onclick = async () => { btn.disabled = true; try { await api('order-archive', { refs: sel(), archived }); render(); } catch (e) { $('#csvmsg').textContent = e.message; upd(); } };
+    upd();
+  };
+  const draw = () => { const f = $('#flt').value; const l = orders.filter((o) => !o.archived && (!f || o.status === f)); $('#ot').innerHTML = ordersTable(l, true); bindOrders($('#ot'), l); bindSelect($('#ot'), $('#barch'), true); };
+  // Archivo: una carpeta por diseño de polera.
+  const folders = new Map();
+  orders.filter((o) => o.archived).forEach((o) => {
+    const it = (o.items || [])[0] || {}; const key = it.id || it.name || 'otros';
+    if (!folders.has(key)) folders.set(key, { name: it.name || 'Otros', list: [] });
+    folders.get(key).list.push(o);
+  });
+  $('#arch').innerHTML = folders.size ? [...folders.values()].map((f) => `<details class="folder" style="border:1px solid var(--line);border-radius:10px;padding:10px 8px;margin-bottom:8px;overflow-x:auto"><summary style="cursor:pointer;font-weight:700">📁 ${esc(f.name)} (${f.list.length})</summary><div class="row" style="margin:8px 0"><button class="btn sec sm unarch" disabled></button></div>${ordersTable(f.list, true)}</details>`).join('') : '<p style="color:var(--mut)">Todavía no hay pedidos archivados. Márcalos en la lista de arriba y usa "Archivar seleccionados".</p>';
+  [...$('#arch').querySelectorAll('.folder')].forEach((d, i) => { const l = [...folders.values()][i].list; bindOrders(d, l); bindSelect(d, d.querySelector('.unarch'), false); });
   $('#flt').onchange = draw; draw();
   $('#msale').onclick = () => manualModal().catch((e) => { $('#csvmsg').textContent = e.message; });
   $('#csv').onclick = async () => {

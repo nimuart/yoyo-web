@@ -56,6 +56,8 @@ test('archivar un pedido no cambia ventas ni estado y se puede deshacer', async 
   assert.equal((await run('stats', {})).body.revenue, ventas);
   r = await run('order-archive', { ref: o.ref, archived: false });
   assert.equal(r.body.order.archived, false);
+  const o2 = (await run('manual-sale', { ...sale, qty: 1, amount: 0, deductStock: false })).body.order;
+  assert.equal((await run('order-archive', { refs: [o.ref, o2.ref, 'YOYO-NOEXISTE'], archived: true })).body.count, 2);
 });
 
 test('venta manual: un administrador que no es dueño no puede registrarla', async () => {
