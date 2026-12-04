@@ -8,6 +8,7 @@ const shop = require('../lib/shop');
 const email = require('../lib/email');
 const auth = require('../lib/auth');
 const settings = require('../lib/settings');
+const manual = require('../lib/manual');
 const { STATUSES } = require('../lib/config');
 
 function tokenOk(req) {
@@ -143,6 +144,13 @@ module.exports = async (req, res) => {
         await settings.update({ adminEmails: extra }, who);
         return res.status(200).json({ ok: true, extraAdmins: extra });
       }
+      case 'manual-sale':
+      case 'manual-cancel': {
+        // Solo dueños: permite sacar stock a cualquier precio, incluso $0.
+        if (!isOwner) return res.status(403).json({ error: 'Solo los dueños pueden registrar ventas manuales' });
+        try { return res.status(200).json({ order: action === 'manual-sale' ? await manual.create(b, who) : await manual.cancel(b.ref) }); }
+        catch (e) { if (e.status) return res.status(e.status).json({ error: e.message }); throw e; }
+      }
       case 'shipping-csv': {
         // Pedidos pagados o en preparación que van por courier (no retiro), listos para Blue Express.
         const list = (await store.list('orders'))
@@ -196,8 +204,8 @@ module.exports = async (req, res) => {
         }
         if (typeof b.tracking === 'string') o.tracking = b.tracking.trim().slice(0, 120);
         await store.put('orders', o.ref, o);
-        if (justShipped) await email.orderShipped(o);
-        return res.status(200).json({ order: o, emailed: justShipped && email.enabled() });
+        if (justShipped && o.customer.email) await email.orderShipped(o);
+        return res.status(200).json({ order: o, emailed: justShipped && !!o.customer.email && email.enabled() });
       }
 
       case 'products': return res.status(200).json({ products: await shop.getProducts({ all: true }) });

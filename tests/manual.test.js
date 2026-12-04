@@ -1,0 +1,47 @@
+const { test, before } = require('node:test');
+const assert = require('node:assert/strict');
+const { isolate, call } = require('./helpers');
+
+isolate({ ADMIN_SECRET: 'secreto-de-prueba-muy-largo-123', ADMIN_TOKEN: 'clave-de-prueba-123456', ADMIN_EMAILS: 'dueno@test.cl' });
+const admin = require('../api/admin');
+const shop = require('../lib/shop');
+const store = require('../lib/store');
+const auth = require('../lib/auth');
+before(() => shop.ensureSeed());
+
+const owner = { 'x-admin-token': 'clave-de-prueba-123456' };
+const run = (action, body, headers = owner) => call(admin, { method: 'POST', query: { action }, headers, body });
+const sale = { name: 'Invitado', productId: 'yoyo-dojo', size: 'M', qty: 2, amount: 20000, payMethod: 'transferencia', delivery: 'hand' };
+const stock = async () => (await store.get('products', 'yoyo-dojo')).stock.M;
+
+test('venta manual: queda registrada, descuenta stock, suma en ventas y al anular lo devuelve una sola vez', async () => {
+  const antes = await stock();
+  const r = await run('manual-sale', sale);
+  assert.equal(r.statusCode, 200);
+  const o = r.body.order;
+  assert.deepEqual([o.manual, o.status, o.total, o.customer.name], [true, 'delivered', 20000, 'Invitado']);
+  assert.equal(await stock(), antes - 2);
+  assert.equal((await run('stats', {})).body.revenue, 20000);
+  assert.equal((await run('manual-cancel', { ref: o.ref })).statusCode, 200);
+  assert.equal(await stock(), antes);
+  assert.equal((await run('manual-cancel', { ref: o.ref })).statusCode, 409);
+  assert.equal(await stock(), antes);
+  assert.equal((await run('stats', {})).body.revenue, 0);
+});
+
+test('venta manual: regalo de $0 sin descontar stock; valida monto y stock', async () => {
+  const antes = await stock();
+  const r = await run('manual-sale', { ...sale, amount: 0, payMethod: 'regalo', deductStock: false });
+  assert.equal(r.body.order.total, 0);
+  assert.equal(await stock(), antes);
+  assert.equal((await run('manual-sale', { ...sale, amount: '' })).statusCode, 400);
+  assert.equal((await run('manual-sale', { ...sale, qty: 19 })).statusCode, 409);
+  assert.equal((await run('manual-sale', { ...sale, delivery: 'ship' })).statusCode, 400);
+});
+
+test('venta manual: un administrador que no es dueño no puede registrarla', async () => {
+  await require('../lib/settings').update({ adminEmails: ['extra@test.cl'] }, 'test');
+  const headers = { authorization: 'Bearer ' + auth.makeSession('extra@test.cl').token };
+  const r = await run('manual-sale', sale, headers);
+  assert.equal(r.statusCode, 403);
+});

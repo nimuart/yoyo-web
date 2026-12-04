@@ -169,15 +169,16 @@ async function viewStats(m) {
 
 function ordersTable(list) {
   if (!list.length) return '<p>Aún no hay pedidos.</p>';
-  return `<table><tr><th>Pedido</th><th class="hide-m">Fecha</th><th>Cliente</th><th>Total</th><th>Estado</th></tr>${list.map((o) => `<tr class="click" data-r="${esc(o.ref)}"><td><b>${esc(o.ref)}</b>${o.oversold ? ' <span class="low" title="Se vendió más de lo que había en stock">⚠ sobreventa</span>' : ''}${o.mode === 'test' ? ' <span class="pill pending" title="Pagado con la cuenta de prueba: no despachar">PRUEBA</span>' : ''}</td><td class="hide-m">${fmt(o.createdAt)}</td><td>${esc(o.customer.name)}</td><td>${clp(o.total)}</td><td><span class="pill ${o.status}">${LABEL[o.status]}</span></td></tr>`).join('')}</table>`;
+  return `<table><tr><th>Pedido</th><th class="hide-m">Fecha</th><th>Cliente</th><th>Total</th><th>Estado</th></tr>${list.map((o) => `<tr class="click" data-r="${esc(o.ref)}"><td><b>${esc(o.ref)}</b>${o.manual ? ' <span class="pill">Manual</span>' : ''}${o.oversold ? ' <span class="low" title="Se vendió más de lo que había en stock">⚠ sobreventa</span>' : ''}${o.mode === 'test' ? ' <span class="pill pending" title="Pagado con la cuenta de prueba: no despachar">PRUEBA</span>' : ''}</td><td class="hide-m">${fmt(o.createdAt)}</td><td>${esc(o.customer.name)}</td><td>${clp(o.total)}</td><td><span class="pill ${o.status}">${LABEL[o.status]}</span></td></tr>`).join('')}</table>`;
 }
 function bindOrders(root, list) { root.querySelectorAll('tr[data-r]').forEach((tr) => tr.onclick = () => orderModal(list.find((o) => o.ref === tr.dataset.r))); }
 
 async function viewOrders(m) {
   const { orders } = await api('orders');
-  m.innerHTML = `<div class="panel"><div class="row sp"><h2>Pedidos (${orders.length})</h2><div class="row"><button class="btn sec sm" id="csv" title="Pedidos pagados o en preparación con envío, para cargar en Blue Express">Exportar despachos Blue Express (CSV)</button><select id="flt" style="width:auto"><option value="">Todos</option>${Object.entries(LABEL).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div></div><span class="msg" id="csvmsg"></span><div id="ot"></div></div>`;
+  m.innerHTML = `<div class="panel"><div class="row sp"><h2>Pedidos (${orders.length})</h2><div class="row"><button class="btn sm" id="msale">+ Venta manual</button><button class="btn sec sm" id="csv" title="Pedidos pagados o en preparación con envío, para cargar en Blue Express">Exportar despachos Blue Express (CSV)</button><select id="flt" style="width:auto"><option value="">Todos</option>${Object.entries(LABEL).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div></div><span class="msg" id="csvmsg"></span><div id="ot"></div></div>`;
   const draw = () => { const f = $('#flt').value; const l = f ? orders.filter((o) => o.status === f) : orders; $('#ot').innerHTML = ordersTable(l); bindOrders($('#ot'), l); };
   $('#flt').onchange = draw; draw();
+  $('#msale').onclick = () => manualModal().catch((e) => { $('#csvmsg').textContent = e.message; });
   $('#csv').onclick = async () => {
     try {
       const r = await api('shipping-csv');
@@ -191,20 +192,52 @@ async function viewOrders(m) {
   };
 }
 
+async function manualModal() {
+  const { products } = await api('products');
+  const opts = (list) => list.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('');
+  const regions = ['Metropolitana de Santiago','Arica y Parinacota','Tarapacá','Antofagasta','Atacama','Coquimbo','Valparaíso',"Libertador General Bernardo O'Higgins",'Maule','Ñuble','Biobío','La Araucanía','Los Ríos','Los Lagos','Aysén','Magallanes y de la Antártica Chilena'];
+  openModal(`<div class="row sp"><h2>Venta manual</h2><button class="btn sec sm" onclick="closeModal()">Cerrar</button></div>
+    <div class="grid2" style="margin-top:12px">
+      <div class="full"><label>Para quién</label><input id="mn"></div>
+      <div><label>Email (opcional)</label><input id="me" type="email"></div><div><label>Teléfono (opcional)</label><input id="mph"></div>
+      <div class="full"><label>Producto</label><select id="mpr">${opts(products.map((p) => [p.id, p.name]))}</select></div>
+      <div><label>Talla</label><select id="msz"></select></div><div><label>Cantidad</label><input id="mq" type="number" min="1" max="20" value="1"></div>
+      <div><label>Cuánto pagó en total ($)</label><input id="ma" type="number" min="0" placeholder="0 si es regalo"></div>
+      <div><label>Cómo pagó</label><select id="mpm">${opts([['transferencia', 'Transferencia'], ['efectivo', 'Efectivo'], ['regalo', 'Regalo'], ['otro', 'Otro']])}</select></div>
+      <div class="full"><label>Entrega</label><select id="md">${opts([['hand', 'Entregado en mano'], ['ship', 'Por enviar']])}</select></div>
+      <div class="full" id="maddr" hidden><label>Región</label><select id="mr">${opts(regions.map((r) => [r, r]))}</select><label>Comuna</label><input id="mc"><label>Calle y número</label><input id="mst"></div>
+      <div class="full"><label>Nota (opcional)</label><input id="mno" placeholder="Ej: invitado del lanzamiento"></div>
+      <div class="full"><label><input type="checkbox" id="mds" checked style="width:auto"> Descontar del stock (desmárcalo si ya lo bajaste a mano)</label></div>
+      <div class="full"><label><input type="checkbox" id="mse" style="width:auto"> Enviar correo de confirmación a esta persona (y el aviso a ti)</label></div></div>
+    <div class="row" style="margin-top:14px"><button class="btn" id="msave">Registrar venta</button><span class="msg" id="mm"></span></div>`);
+  const sizes = () => { const p = products.find((x) => x.id === $('#mpr').value); $('#msz').innerHTML = opts(Object.entries((p || {}).stock || {}).map(([s, n]) => [s, `${s} (quedan ${n})`])); };
+  $('#mpr').onchange = sizes; sizes();
+  $('#md').onchange = () => { $('#maddr').hidden = $('#md').value !== 'ship'; };
+  $('#msave').onclick = async () => {
+    const btn = $('#msave'); btn.disabled = true;
+    try {
+      await api('manual-sale', { name: $('#mn').value, email: $('#me').value, phone: $('#mph').value, productId: $('#mpr').value, size: $('#msz').value, qty: Number($('#mq').value), amount: $('#ma').value,
+        payMethod: $('#mpm').value, delivery: $('#md').value, region: $('#mr').value, comuna: $('#mc').value, street: $('#mst').value, note: $('#mno').value, deductStock: $('#mds').checked, sendEmail: $('#mse').checked });
+      closeModal(); render();
+    } catch (e) { btn.disabled = false; $('#mm').textContent = e.message; }
+  };
+}
+
 function orderModal(o) {
   const a = o.address || {};
   openModal(`<div class="row sp"><h2>${esc(o.ref)}</h2><button class="btn sec sm" onclick="closeModal()">Cerrar</button></div>
     <p><span class="pill ${o.status}">${LABEL[o.status]}</span> · ${fmt(o.createdAt)}${o.mode === 'test' ? ' · <b>Pedido de PRUEBA (no despachar)</b>' : ''}</p>
     ${o.oversold ? '<div class="panel" style="background:#fde4e4;color:#7a0e12;padding:12px">⚠ <b>Sobreventa:</b> este pedido se pagó cuando ya no quedaba stock suficiente (dos compras casi al mismo tiempo). Contacta al cliente para ofrecer otra talla o devolver el dinero.</div>' : ''}
     <div class="panel" style="padding:12px 0"><b>Cliente</b><br>${esc(o.customer.name)} · ${esc(o.customer.email)} · ${esc(o.customer.phone)}${o.customer.rut ? ' · ' + esc(o.customer.rut) : ''}</div>
-    <div class="panel" style="padding:12px 0"><b>Envío (${esc(o.shippingMethod)})</b><br>${o.shippingMethod === 'pickup' ? 'Retiro en tienda' : `${esc(a.street)}${a.extra ? ', ' + esc(a.extra) : ''}<br>${esc(a.comuna)}, ${esc(a.region)}${a.notes ? '<br><i>' + esc(a.notes) + '</i>' : ''}`}</div>
+    <div class="panel" style="padding:12px 0"><b>Envío (${esc(o.shippingMethod)})</b><br>${o.shippingMethod === 'pickup' ? (o.manual ? 'Entregado en mano' : 'Retiro en tienda') : `${esc(a.street)}${a.extra ? ', ' + esc(a.extra) : ''}<br>${esc(a.comuna)}, ${esc(a.region)}${a.notes ? '<br><i>' + esc(a.notes) + '</i>' : ''}`}</div>
     <table>${o.items.map((l) => `<tr><td>${l.qty} × ${esc(l.name)}</td><td>Talla ${esc(l.size)}</td><td>${clp(l.price * l.qty)}</td></tr>`).join('')}
       ${o.discount ? `<tr><td colspan="2">Descuento ${esc(o.code || '')}</td><td>−${clp(o.discount)}</td></tr>` : ''}<tr><td colspan="2">Envío</td><td>${clp(o.shippingCost)}</td></tr><tr><td colspan="2"><b>Total</b></td><td><b>${clp(o.total)}</b></td></tr></table>
+    ${o.manual ? `<p style="font-size:14px;margin-top:8px"><b>Venta manual</b> · pagó con ${esc(o.payMethod)}${o.note ? '<br>Nota: ' + esc(o.note) : ''}<br><small style="color:var(--mut)">Registrada por ${esc(o.createdBy)}. Para anularla y devolver el stock usa "Anular venta" (cambiar el estado no lo devuelve).</small></p>` : ''}
     ${o.paymentId ? `<p style="color:var(--mut);font-size:13px;margin-top:8px">Pago Mercado Pago: ${esc(o.paymentId)}</p>` : ''}
     <div class="grid2" style="margin-top:16px"><div><label>Estado</label><select id="ost">${Object.entries(LABEL).map(([k, v]) => `<option value="${k}" ${k === o.status ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
       <div><label>N° de seguimiento Blue Express</label><input id="otr" value="${esc(o.tracking || '')}" placeholder="N° de orden de servicio"></div></div>
     <p style="font-size:12px;color:var(--mut);margin-top:6px">Al guardar con estado "Enviado", el cliente recibe un correo con este número.</p>
-    <div class="row" style="margin-top:14px"><button class="btn" id="osave">Guardar cambios</button>${o.shippingMethod !== 'pickup' ? '<button class="btn sec" id="ocopy" title="Copia nombre, teléfono, dirección y contenido para el portal de Blue Express">Copiar datos de despacho</button>' : ''}<button class="btn sec" id="overify" title="Consulta a Mercado Pago el estado real de los pagos de este pedido">Verificar pago en Mercado Pago</button><span class="msg" id="omsg"></span></div>
+    <div class="row" style="margin-top:14px"><button class="btn" id="osave">Guardar cambios</button>${o.shippingMethod !== 'pickup' ? '<button class="btn sec" id="ocopy" title="Copia nombre, teléfono, dirección y contenido para el portal de Blue Express">Copiar datos de despacho</button>' : ''}${o.manual ? (o.status !== 'cancelled' ? '<button class="btn red" id="ovoid">Anular venta</button>' : '') : '<button class="btn sec" id="overify" title="Consulta a Mercado Pago el estado real de los pagos de este pedido">Verificar pago en Mercado Pago</button>'}<span class="msg" id="omsg"></span></div>
     <div id="vout" style="margin-top:12px;font-size:14px"></div>`);
   if ($('#ocopy')) $('#ocopy').onclick = async () => {
     try {
@@ -213,7 +246,11 @@ function orderModal(o) {
       $('#omsg').style.color = 'var(--ok)'; $('#omsg').textContent = 'Datos copiados: pégalos en Blue Express.';
     } catch (e) { $('#omsg').textContent = 'No se pudo copiar: ' + e.message; }
   };
-  $('#overify').onclick = async () => {
+  if ($('#ovoid')) $('#ovoid').onclick = async () => {
+    if (!confirm('¿Anular esta venta manual? El stock descontado vuelve al producto.')) return;
+    try { await api('manual-cancel', { ref: o.ref }); closeModal(); render(); } catch (e) { $('#omsg').textContent = e.message; }
+  };
+  if ($('#overify')) $('#overify').onclick = async () => {
     const out = $('#vout'); out.textContent = 'Consultando a Mercado Pago…';
     try {
       const r = await api('order-verify', { ref: o.ref });
