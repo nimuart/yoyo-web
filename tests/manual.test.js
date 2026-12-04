@@ -48,6 +48,16 @@ test('venta manual: se puede completar el pago después sin tocar el stock', asy
   assert.equal((await run('manual-update', { ref: o.ref, amount: -1, payMethod: 'efectivo' })).statusCode, 400);
 });
 
+test('archivar un pedido no cambia ventas ni estado y se puede deshacer', async () => {
+  const o = (await run('manual-sale', { ...sale, qty: 1, amount: 5000 })).body.order;
+  const ventas = (await run('stats', {})).body.revenue;
+  let r = await run('order-archive', { ref: o.ref, archived: true });
+  assert.deepEqual([r.body.order.archived, r.body.order.status], [true, 'delivered']);
+  assert.equal((await run('stats', {})).body.revenue, ventas);
+  r = await run('order-archive', { ref: o.ref, archived: false });
+  assert.equal(r.body.order.archived, false);
+});
+
 test('venta manual: un administrador que no es dueño no puede registrarla', async () => {
   await require('../lib/settings').update({ adminEmails: ['extra@test.cl'] }, 'test');
   const headers = { authorization: 'Bearer ' + auth.makeSession('extra@test.cl').token };

@@ -195,6 +195,14 @@ module.exports = async (req, res) => {
         const list = (await store.list('orders')).sort((a, c) => String(c.createdAt).localeCompare(String(a.createdAt)));
         return res.status(200).json({ orders: list });
       }
+      case 'order-archive': {
+        // Solo esconde el pedido de la lista: no cambia su estado, el stock ni las ventas.
+        const o = await store.get('orders', String(b.ref));
+        if (!o) return res.status(404).json({ error: 'Pedido no encontrado' });
+        o.archived = b.archived === true;
+        await store.put('orders', o.ref, o);
+        return res.status(200).json({ order: o });
+      }
       case 'order-update': {
         const o = await store.get('orders', String(b.ref));
         if (!o) return res.status(404).json({ error: 'Pedido no encontrado' });

@@ -161,7 +161,7 @@ async function viewStats(m) {
     <div class="card"><small>Pedidos pagados</small><b>${s.orders}</b></div><div class="card"><small>Por despachar</small><b>${s.toShip}</b></div><div class="card"><small>Pago pendiente</small><b>${s.pending}</b></div></div>
     <div class="panel"><div class="row sp"><div><h2 style="margin:0">Emails</h2><small style="color:var(--mut)">${st.email ? 'Resend conectado: se envían confirmaciones y avisos de envío.' : 'Sin conectar: agrega RESEND_API_KEY y OWNER_EMAIL en el .env.'}</small></div><div class="row"><span class="msg" id="tm"></span><button class="btn sec sm" id="te">Enviar email de prueba</button></div></div></div>
     <div class="panel"><h2>Stock bajo</h2>${s.low.length ? `<table><tr><th>Producto</th><th>Talla</th><th>Stock</th></tr>${s.low.map((l) => `<tr><td>${esc(l.product)}</td><td>${esc(l.size)}</td><td class="low">${l.stock}</td></tr>`).join('')}</table>` : '<p>Todo con stock suficiente.</p>'}</div>
-    <div class="panel"><h2>Últimos pedidos</h2>${ordersTable(o.orders.slice(0, 6))}</div>`;
+    <div class="panel"><h2>Últimos pedidos</h2>${ordersTable(o.orders.filter((x) => !x.archived).slice(0, 6))}</div>`;
   bindOrders(m, o.orders);
   m.querySelectorAll('[data-goto]').forEach((a) => a.onclick = (e) => { e.preventDefault(); tab = a.dataset.goto; shell(); render(); });
   $('#te').onclick = async () => { const t = $('#tm'); t.style.color = 'var(--mut)'; t.textContent = 'Enviando…'; try { const r = await api('test-email', {}); t.style.color = 'var(--ok)'; t.textContent = 'Enviado a ' + r.to; } catch (e) { t.style.color = 'var(--err)'; t.textContent = e.message; } };
@@ -175,8 +175,8 @@ function bindOrders(root, list) { root.querySelectorAll('tr[data-r]').forEach((t
 
 async function viewOrders(m) {
   const { orders } = await api('orders');
-  m.innerHTML = `<div class="panel"><div class="row sp"><h2>Pedidos (${orders.length})</h2><div class="row"><button class="btn sm" id="msale">+ Venta manual</button><button class="btn sec sm" id="csv" title="Pedidos pagados o en preparación con envío, para cargar en Blue Express">Exportar despachos Blue Express (CSV)</button><select id="flt" style="width:auto"><option value="">Todos</option>${Object.entries(LABEL).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div></div><span class="msg" id="csvmsg"></span><div id="ot"></div></div>`;
-  const draw = () => { const f = $('#flt').value; const l = f ? orders.filter((o) => o.status === f) : orders; $('#ot').innerHTML = ordersTable(l); bindOrders($('#ot'), l); };
+  m.innerHTML = `<div class="panel"><div class="row sp"><h2>Pedidos (${orders.length})</h2><div class="row"><button class="btn sm" id="msale">+ Venta manual</button><button class="btn sec sm" id="csv" title="Pedidos pagados o en preparación con envío, para cargar en Blue Express">Exportar despachos Blue Express (CSV)</button><select id="flt" style="width:auto"><option value="">Todos</option>${Object.entries(LABEL).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}<option value="archived">Archivados (${orders.filter((o) => o.archived).length})</option></select></div></div><span class="msg" id="csvmsg"></span><div id="ot"></div></div>`;
+  const draw = () => { const f = $('#flt').value; const l = orders.filter((o) => (f === 'archived' ? o.archived : !o.archived && (!f || o.status === f))); $('#ot').innerHTML = ordersTable(l); bindOrders($('#ot'), l); };
   $('#flt').onchange = draw; draw();
   $('#msale').onclick = () => manualModal().catch((e) => { $('#csvmsg').textContent = e.message; });
   $('#csv').onclick = async () => {
@@ -238,7 +238,7 @@ function orderModal(o) {
     <div class="grid2" style="margin-top:16px"><div><label>Estado</label><select id="ost">${Object.entries(LABEL).map(([k, v]) => `<option value="${k}" ${k === o.status ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
       <div><label>N° de seguimiento Blue Express</label><input id="otr" value="${esc(o.tracking || '')}" placeholder="N° de orden de servicio"></div></div>
     <p style="font-size:12px;color:var(--mut);margin-top:6px">Al guardar con estado "Enviado", el cliente recibe un correo con este número.</p>
-    <div class="row" style="margin-top:14px"><button class="btn" id="osave">Guardar cambios</button>${o.shippingMethod !== 'pickup' ? '<button class="btn sec" id="ocopy" title="Copia nombre, teléfono, dirección y contenido para el portal de Blue Express">Copiar datos de despacho</button>' : ''}${o.manual ? (o.status !== 'cancelled' ? '<button class="btn red" id="ovoid">Anular venta</button>' : '') : '<button class="btn sec" id="overify" title="Consulta a Mercado Pago el estado real de los pagos de este pedido">Verificar pago en Mercado Pago</button>'}<span class="msg" id="omsg"></span></div>
+    <div class="row" style="margin-top:14px"><button class="btn" id="osave">Guardar cambios</button>${o.shippingMethod !== 'pickup' ? '<button class="btn sec" id="ocopy" title="Copia nombre, teléfono, dirección y contenido para el portal de Blue Express">Copiar datos de despacho</button>' : ''}${o.manual ? (o.status !== 'cancelled' ? '<button class="btn red" id="ovoid">Anular venta</button>' : '') : '<button class="btn sec" id="overify" title="Consulta a Mercado Pago el estado real de los pagos de este pedido">Verificar pago en Mercado Pago</button>'}<button class="btn sec" id="oarch" title="Esconde el pedido de la lista; no cambia ventas ni stock">${o.archived ? 'Desarchivar' : 'Archivar'}</button><span class="msg" id="omsg"></span></div>
     <div id="vout" style="margin-top:12px;font-size:14px"></div>`);
   if ($('#ocopy')) $('#ocopy').onclick = async () => {
     try {
@@ -246,6 +246,9 @@ function orderModal(o) {
       await navigator.clipboard.writeText(text);
       $('#omsg').style.color = 'var(--ok)'; $('#omsg').textContent = 'Datos copiados: pégalos en Blue Express.';
     } catch (e) { $('#omsg').textContent = 'No se pudo copiar: ' + e.message; }
+  };
+  $('#oarch').onclick = async () => {
+    try { await api('order-archive', { ref: o.ref, archived: !o.archived }); closeModal(); render(); } catch (e) { $('#omsg').textContent = e.message; }
   };
   if ($('#oamsave')) $('#oamsave').onclick = async () => {
     try { await api('manual-update', { ref: o.ref, amount: $('#oam').value, payMethod: $('#opm').value }); closeModal(); render(); } catch (e) { $('#omsg').textContent = e.message; }
