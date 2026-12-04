@@ -9,6 +9,7 @@ const email = require('../lib/email');
 const auth = require('../lib/auth');
 const settings = require('../lib/settings');
 const manual = require('../lib/manual');
+const finance = require('../lib/finance');
 const { STATUSES } = require('../lib/config');
 
 function tokenOk(req) {
@@ -184,6 +185,7 @@ module.exports = async (req, res) => {
         products.forEach((p) => Object.entries(p.stock || {}).forEach(([s, n]) => { if (n <= 3) low.push({ product: p.name, size: s, stock: n }); }));
         const today = new Date().toISOString().slice(0, 10);
         return res.status(200).json({
+          money: finance.sheet(paid, (await settings.get()).costs),
           revenue: paid.reduce((s, o) => s + o.total, 0), orders: paid.length,
           pending: orders.filter((o) => o.status === 'pending').length,
           toShip: orders.filter((o) => o.status === 'paid' || o.status === 'preparing').length,

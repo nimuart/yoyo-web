@@ -158,13 +158,36 @@ async function viewStats(m) {
   const notes = st.mode === 'test' ? `<div class="panel" style="background:#fff3d6;color:#6b4a00"><b>Modo PRUEBA:</b> los pagos no son reales y la tienda muestra un aviso arriba. ${st.modes.includes('live') ? 'Cámbialo a real en <a href="#" data-goto="ajustes">Ajustes</a>.' : 'Para vender de verdad, agrega MP_ACCESS_TOKEN_LIVE en Vercel y luego cambia el modo en Ajustes.'}</div>`
     : st.mode === 'live' ? '<div class="panel" style="background:#e0f1e6;color:#0a5a2c"><b>Modo REAL:</b> los pagos son de verdad.</div>' : '';
   m.innerHTML = notes + (warn.length ? `<div class="panel" style="background:#fde4e4;color:#7a0e12">${warn.join('<br>')}</div>` : '') + `<div class="cards"><div class="card"><small>Ventas totales</small><b>${clp(s.revenue)}</b></div><div class="card"><small>Ventas hoy</small><b>${clp(s.today)}</b></div>
-    <div class="card"><small>Pedidos pagados</small><b>${s.orders}</b></div><div class="card"><small>Por despachar</small><b>${s.toShip}</b></div><div class="card"><small>Pago pendiente</small><b>${s.pending}</b></div></div>
+    <div class="card"><small>Pedidos pagados</small><b>${s.money.sold}${s.money.gifts ? ` <small style="font-size:13px;color:var(--mut)">(+${s.money.gifts} de regalo)</small>` : ''}</b></div><div class="card"><small>Por despachar</small><b>${s.toShip}</b></div><div class="card"><small>Pago pendiente</small><b>${s.pending}</b></div></div>
+    ${moneyPanel(s.money)}
     <div class="panel"><div class="row sp"><div><h2 style="margin:0">Emails</h2><small style="color:var(--mut)">${st.email ? 'Resend conectado: se envían confirmaciones y avisos de envío.' : 'Sin conectar: agrega RESEND_API_KEY y OWNER_EMAIL en el .env.'}</small></div><div class="row"><span class="msg" id="tm"></span><button class="btn sec sm" id="te">Enviar email de prueba</button></div></div></div>
     <div class="panel"><h2>Stock bajo</h2>${s.low.length ? `<table><tr><th>Producto</th><th>Talla</th><th>Stock</th></tr>${s.low.map((l) => `<tr><td>${esc(l.product)}</td><td>${esc(l.size)}</td><td class="low">${l.stock}</td></tr>`).join('')}</table>` : '<p>Todo con stock suficiente.</p>'}</div>
     <div class="panel"><h2>Últimos pedidos</h2>${ordersTable(o.orders.filter((x) => !x.archived).slice(0, 6))}</div>`;
   bindOrders(m, o.orders);
   m.querySelectorAll('[data-goto]').forEach((a) => a.onclick = (e) => { e.preventDefault(); tab = a.dataset.goto; shell(); render(); });
   $('#te').onclick = async () => { const t = $('#tm'); t.style.color = 'var(--mut)'; t.textContent = 'Enviando…'; try { const r = await api('test-email', {}); t.style.color = 'var(--ok)'; t.textContent = 'Enviado a ' + r.to; } catch (e) { t.style.color = 'var(--err)'; t.textContent = e.message; } };
+}
+
+// Ficha de plata: a dónde se fue cada venta y cuánto falta para recuperar la inversión.
+function moneyPanel(f) {
+  const line = (a, b, bold) => `<div class="row sp" style="padding:6px 0;border-bottom:1px solid var(--line)${bold ? ';font-weight:700' : ''}"><span>${a}</span><span>${b}</span></div>`;
+  const pct = f.investment ? Math.max(0, Math.min(100, Math.round((f.net / f.investment) * 100))) : 100;
+  const dest = { rm: 'RM', region: 'Región', mano: 'En mano' };
+  const count = (x) => `${x.orders} pedido(s) · ${x.units} polera(s)`;
+  return `<div class="panel"><h2>Recuperación de la inversión</h2>
+    <div style="background:var(--grey);border-radius:8px;height:14px;overflow:hidden"><div style="width:${pct}%;height:100%;background:var(--ok)"></div></div>
+    <p style="margin:8px 0 12px;font-weight:700">${f.pending ? `Recuperado ${pct}% · faltan ${clp(f.pending)}` : `Inversión recuperada ✅ · ganancia ${clp(f.profit)}`}</p>
+    ${line('Inversión (poleras + DTF + otros)', clp(f.investment))}
+    ${line('Pagado por los clientes', clp(f.paid))}
+    ${line(`Comisión Mercado Pago (${f.feeRate}%)`, '− ' + clp(f.fee))}
+    ${line('Blue Express', '− ' + clp(f.ship))}
+    ${line('Te queda', clp(f.net), true)}
+    ${line(f.net >= f.investment ? 'Ganancia sobre la inversión' : 'Resultado contra la inversión', (f.net < f.investment ? '− ' : '') + clp(Math.abs(f.net - f.investment)), true)}
+    <h2 style="margin-top:20px">Dónde fueron</h2>
+    ${line('Región Metropolitana', count(f.rm))}${line('Otras regiones', count(f.region))}${line('Entregadas en mano', count(f.hand))}
+    <h2 style="margin-top:20px">Venta por venta</h2>
+    ${f.rows.length ? `<div style="overflow-x:auto"><table><tr><th>Para</th><th>Destino</th><th>Pagó</th><th>MP</th><th>Blue Express</th><th>Queda</th></tr>${f.rows.map((r) => `<tr><td>${esc(r.name)}<br><small style="color:var(--mut)">${esc(r.ref)}${r.manual ? ' · manual' : ''}</small></td><td>${dest[r.dest]}</td><td>${r.paid ? clp(r.paid) : 'Regalo'}</td><td>${clp(r.fee)}</td><td>${clp(r.ship)}</td><td><b>${clp(r.net)}</b></td></tr>`).join('')}</table></div>` : '<p>Aún no hay ventas.</p>'}
+    <p style="font-size:12px;color:var(--mut);margin-top:10px">Estimado: comisión según la pestaña Costos; Blue Express ${clp(f.shipReal)} por envío en la RM y, en regiones, lo cobrado al cliente. No descuenta IVA ni impuestos. No incluye pedidos reembolsados ni anulados.</p></div>`;
 }
 
 function ordersTable(list, select = false) {
@@ -342,7 +365,7 @@ function productModal(p) {
 async function viewCosts(m) {
   const [st, pr] = await Promise.all([api('login'), api('products')]);
   const prod = (pr.products || []).find((p) => p.active !== false) || (pr.products || [])[0] || {};
-  const c = Object.assign({ units: 20, garments: 131800, dtf: 29971, other: 0, feePct: 3.19, ivaPct: 19, shipCharged: 3990, shipReal: 3990, price: prod.price || 30000, targetPct: 50, freeShip: 1, ivaMode: 0 }, st.costs || {});
+  const c = Object.assign({ units: 20, garments: 131800, dtf: 29971, other: 0, feePct: 2.99, ivaPct: 19, shipCharged: 3990, shipReal: 3100, price: prod.price || 30000, targetPct: 50, freeShip: 1, ivaMode: 0 }, st.costs || {});
   const f = (k, label, hint = '', step = 1) => `<div><label>${label}</label><input type="number" min="0" step="${step}" data-k="${k}" value="${c[k]}">${hint ? `<small style="color:var(--mut)">${hint}</small>` : ''}</div>`;
   const chk = (k, label, hint) => `<label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--ink);cursor:pointer;padding:10px 12px;border:1px solid var(--line);border-radius:10px"><input type="checkbox" data-c="${k}" ${c[k] ? 'checked' : ''} style="width:auto;margin-top:3px"><span><b>${label}</b><br><small style="color:var(--mut)">${hint}</small></span></label>`;
   const n = (v) => '$' + Math.round(v).toLocaleString('es-CL');
