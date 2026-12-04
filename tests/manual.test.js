@@ -39,6 +39,15 @@ test('venta manual: regalo de $0 sin descontar stock; valida monto y stock', asy
   assert.equal((await run('manual-sale', { ...sale, delivery: 'ship' })).statusCode, 400);
 });
 
+test('venta manual: se puede completar el pago después sin tocar el stock', async () => {
+  const o = (await run('manual-sale', { ...sale, qty: 1, amount: 0, payMethod: 'regalo' })).body.order;
+  const antes = await stock();
+  const r = await run('manual-update', { ref: o.ref, amount: '25000', payMethod: 'efectivo' });
+  assert.deepEqual([r.body.order.total, r.body.order.payMethod, r.body.order.items[0].price], [25000, 'efectivo', 25000]);
+  assert.equal(await stock(), antes);
+  assert.equal((await run('manual-update', { ref: o.ref, amount: -1, payMethod: 'efectivo' })).statusCode, 400);
+});
+
 test('venta manual: un administrador que no es dueño no puede registrarla', async () => {
   await require('../lib/settings').update({ adminEmails: ['extra@test.cl'] }, 'test');
   const headers = { authorization: 'Bearer ' + auth.makeSession('extra@test.cl').token };

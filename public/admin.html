@@ -29,9 +29,9 @@ input,select,textarea{width:100%;padding:10px 12px;border:1px solid #cacacb;bord
 .panel h2{font-size:17px;margin-bottom:12px}
 table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-size:12px;text-transform:uppercase;color:var(--mut);letter-spacing:.04em}
-tr.click{cursor:pointer}tr.click:hover{background:#fafafa}
+tr.click{cursor:pointer}tr.click:hover{background:#fafafa}tr.click.st-paid{background:#e6f6ec}tr.click.st-paid:hover{background:#d8f0e1}
 .pill{display:inline-block;padding:2px 10px;border-radius:12px;font-size:12px;font-weight:700;background:#eee}
-.pill.paid,.pill.preparing{background:#e0f1e6;color:var(--ok)}.pill.shipped{background:#e0ecff;color:#1d4ed8}.pill.delivered{background:#111;color:#fff}.pill.cancelled,.pill.refunded,.pill.chargeback{background:#fde4e4;color:var(--err)}.pill.pending{background:#fff3d6;color:#8a5a00}
+.pill.paid{background:#0a7d3c;color:#fff}.pill.preparing{background:#ede3ff;color:#6d28d9}.pill.shipped{background:#e0ecff;color:#1d4ed8}.pill.delivered{background:#111;color:#fff}.pill.cancelled,.pill.refunded,.pill.chargeback{background:#fde4e4;color:var(--err)}.pill.pending{background:#fff3d6;color:#8a5a00}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid2 .full{grid-column:1/-1}
 label{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}
 .sizes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
@@ -169,7 +169,7 @@ async function viewStats(m) {
 
 function ordersTable(list) {
   if (!list.length) return '<p>Aún no hay pedidos.</p>';
-  return `<table><tr><th>Pedido</th><th class="hide-m">Fecha</th><th>Cliente</th><th>Total</th><th>Estado</th></tr>${list.map((o) => `<tr class="click" data-r="${esc(o.ref)}"><td><b>${esc(o.ref)}</b>${o.manual ? ' <span class="pill">Manual</span>' : ''}${o.oversold ? ' <span class="low" title="Se vendió más de lo que había en stock">⚠ sobreventa</span>' : ''}${o.mode === 'test' ? ' <span class="pill pending" title="Pagado con la cuenta de prueba: no despachar">PRUEBA</span>' : ''}</td><td class="hide-m">${fmt(o.createdAt)}</td><td>${esc(o.customer.name)}</td><td>${clp(o.total)}</td><td><span class="pill ${o.status}">${LABEL[o.status]}</span></td></tr>`).join('')}</table>`;
+  return `<table><tr><th>Pedido</th><th class="hide-m">Fecha</th><th>Cliente</th><th>Total</th><th>Estado</th></tr>${list.map((o) => `<tr class="click st-${esc(o.status)}" data-r="${esc(o.ref)}"><td><b>${esc(o.ref)}</b>${o.manual ? ' <span class="pill">Manual</span>' : ''}${o.oversold ? ' <span class="low" title="Se vendió más de lo que había en stock">⚠ sobreventa</span>' : ''}${o.mode === 'test' ? ' <span class="pill pending" title="Pagado con la cuenta de prueba: no despachar">PRUEBA</span>' : ''}</td><td class="hide-m">${fmt(o.createdAt)}</td><td>${esc(o.customer.name)}</td><td>${clp(o.total)}</td><td><span class="pill ${o.status}">${LABEL[o.status]}</span></td></tr>`).join('')}</table>`;
 }
 function bindOrders(root, list) { root.querySelectorAll('tr[data-r]').forEach((tr) => tr.onclick = () => orderModal(list.find((o) => o.ref === tr.dataset.r))); }
 
@@ -234,6 +234,7 @@ function orderModal(o) {
       ${o.discount ? `<tr><td colspan="2">Descuento ${esc(o.code || '')}</td><td>−${clp(o.discount)}</td></tr>` : ''}<tr><td colspan="2">Envío</td><td>${clp(o.shippingCost)}</td></tr><tr><td colspan="2"><b>Total</b></td><td><b>${clp(o.total)}</b></td></tr></table>
     ${o.manual ? `<p style="font-size:14px;margin-top:8px"><b>Venta manual</b> · pagó con ${esc(o.payMethod)}${o.note ? '<br>Nota: ' + esc(o.note) : ''}<br><small style="color:var(--mut)">Registrada por ${esc(o.createdBy)}. Para anularla y devolver el stock usa "Anular venta" (cambiar el estado no lo devuelve).</small></p>` : ''}
     ${o.paymentId ? `<p style="color:var(--mut);font-size:13px;margin-top:8px">Pago Mercado Pago: ${esc(o.paymentId)}</p>` : ''}
+    ${o.manual && o.status !== 'cancelled' ? `<div class="grid2" style="margin-top:14px"><div><label>Cuánto pagó en total ($)</label><input id="oam" type="number" min="0" value="${o.total}"></div><div><label>Cómo pagó</label><select id="opm">${['transferencia', 'efectivo', 'regalo', 'otro'].map((v) => `<option value="${v}" ${v === o.payMethod ? 'selected' : ''}>${v}</option>`).join('')}</select></div><div class="full row"><button class="btn sec sm" id="oamsave">Actualizar pago</button></div></div>` : ''}
     <div class="grid2" style="margin-top:16px"><div><label>Estado</label><select id="ost">${Object.entries(LABEL).map(([k, v]) => `<option value="${k}" ${k === o.status ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
       <div><label>N° de seguimiento Blue Express</label><input id="otr" value="${esc(o.tracking || '')}" placeholder="N° de orden de servicio"></div></div>
     <p style="font-size:12px;color:var(--mut);margin-top:6px">Al guardar con estado "Enviado", el cliente recibe un correo con este número.</p>
@@ -245,6 +246,9 @@ function orderModal(o) {
       await navigator.clipboard.writeText(text);
       $('#omsg').style.color = 'var(--ok)'; $('#omsg').textContent = 'Datos copiados: pégalos en Blue Express.';
     } catch (e) { $('#omsg').textContent = 'No se pudo copiar: ' + e.message; }
+  };
+  if ($('#oamsave')) $('#oamsave').onclick = async () => {
+    try { await api('manual-update', { ref: o.ref, amount: $('#oam').value, payMethod: $('#opm').value }); closeModal(); render(); } catch (e) { $('#omsg').textContent = e.message; }
   };
   if ($('#ovoid')) $('#ovoid').onclick = async () => {
     if (!confirm('¿Anular esta venta manual? El stock descontado vuelve al producto.')) return;
