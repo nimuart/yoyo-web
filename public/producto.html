@@ -15,13 +15,13 @@
 <meta property="og:locale" content="es_CL">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261201a">
+<link rel="stylesheet" href="style.css?v=20261205a">
 </head>
 <body>
 <div id="hdr"></div>
 <main id="root"><p class="empty">Cargando…</p></main>
 <div id="ftr"></div>
-<script src="common.js?v=20261201a"></script>
+<script src="common.js?v=20261205a"></script>
 <script>
 (async () => {
   const { $, esc, clp, Cart, loadShop, tee, toast, openDrawer } = Y;
@@ -56,15 +56,18 @@
   const inCart = (s) => Cart.get().filter((l) => l.id === p.id && l.size === s).reduce((n, l) => n + l.qty, 0);
 
   root.innerHTML = `<div class="pdp">
-    <div class="gal"><div class="thumbs" id="thumbs">${views.map((v, i) => `<button data-v="${esc(v)}" class="${i ? '' : 'on'}" aria-label="Vista ${i + 1}">${show(v)}</button>`).join('')}</div>
-      <div class="main-img" id="main">${show(views[0])}</div></div>
+    <div class="gal"><div class="thumbs" id="thumbs">${views.map((v, i) => `<button data-v="${esc(v)}" class="${i ? '' : 'on'}" aria-label="Foto ${i + 1}">${show(v)}</button>`).join('')}</div>
+      <div class="visor">
+        <div class="tira" id="tira" tabindex="0" role="group" aria-label="Fotos del producto, desliza para ver las demás">${views.map((v) => `<div class="dia">${show(v)}</div>`).join('')}</div>
+        ${views.length > 1 ? `<div class="puntos" id="puntos" aria-hidden="true">${views.map((v, i) => `<span class="${i ? '' : 'on'}"></span>`).join('')}</div>` : ''}
+      </div></div>
     <div class="buy">
       <div class="cat">${esc(p.category)}${p.tag ? ' · ' + esc(p.tag) : ''}</div><h1>${esc(p.name)}</h1><div class="price">${clp(p.price)}</div>
       <p class="desc">${esc(p.description)}</p>
       <div class="sz-h"><span>Selecciona tu talla</span><a href="#guia" onclick="document.getElementById('guia').open=true">Guía de tallas</a></div>
       <div class="sizes" id="sizes">${sizes.map((s) => `<button data-s="${esc(s)}" ${stockOf(s) <= 0 ? 'disabled title="Agotada"' : ''}>${esc(s)}</button>`).join('')}</div>
       <div class="sz-h" style="margin-top:14px"><span>Cantidad</span></div>
-      <div class="qtys" id="qtys"><button data-q="1" class="on">1</button><button data-q="2">2</button></div>
+      <select class="qty-sel" id="qty" aria-label="Cantidad" disabled><option value="1">1</option></select>
       <div class="hint" id="hint"></div>
       <button class="btn block" id="add">Agregar al carrito</button>
       <a class="btn ghost block" id="buyNow" href="/checkout.html" style="margin-top:10px" hidden>Ir a pagar</a>
@@ -75,32 +78,59 @@
       </div>
     </div></div>`;
 
+  // Las fotos van en una tira que se desliza. En el teléfono eso ahorra la fila de miniaturas
+  // (eran cuadrados de 105 px) y deja el botón de comprar mucho más arriba.
+  const tira = $('#tira');
+  const marcar = (n) => {
+    document.querySelectorAll('#thumbs button').forEach((x, k) => x.classList.toggle('on', k === n));
+    document.querySelectorAll('#puntos span').forEach((x, k) => x.classList.toggle('on', k === n));
+  };
   $('#thumbs').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-v]'); if (!b) return;
-    $('#main').innerHTML = show(b.dataset.v);
-    document.querySelectorAll('#thumbs button').forEach((x) => x.classList.toggle('on', x === b));
+    const n = [...$('#thumbs').children].indexOf(b);
+    tira.scrollTo({ left: n * tira.clientWidth, behavior: 'smooth' });
+    marcar(n);
   });
+  // Al deslizar, la miniatura y el punto siguen a la foto que quedó a la vista.
+  let tic;
+  tira.addEventListener('scroll', () => {
+    clearTimeout(tic);
+    tic = setTimeout(() => tira.clientWidth && marcar(Math.round(tira.scrollLeft / tira.clientWidth)), 90);
+  }, { passive: true });
   $('#sizes').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-s]'); if (!b || b.disabled) return;
     size = b.dataset.s; document.querySelectorAll('#sizes button').forEach((x) => x.classList.toggle('on', x === b));
-    const left = stockOf(size) - inCart(size);
-    const h = $('#hint'); h.textContent = left <= 3 ? (left > 0 ? `¡Últimas ${left} unidades!` : 'Ya tienes todo el stock en tu carrito') : ''; h.className = 'hint warn';
+    refresh();
   });
-  let qty = 1;
-  $('#qtys').addEventListener('click', (e) => {
-    const b = e.target.closest('button[data-q]'); if (!b) return;
-    qty = +b.dataset.q; document.querySelectorAll('#qtys button').forEach((x) => x.classList.toggle('on', x === b));
-  });
+  const MAX_LINEA = 10; // el carrito no admite más de 10 unidades por línea
+  const qsel = $('#qty');
+  // El desplegable llega justo hasta las unidades que quedan de la talla elegida, descontando las
+  // que ya van en el carrito. Sin talla elegida no hay número que ofrecer, así que queda apagado.
+  const refresh = () => {
+    const libres = size ? Math.min(stockOf(size) - inCart(size), MAX_LINEA) : 0;
+    const antes = +qsel.value || 1;
+    qsel.innerHTML = '';
+    for (let i = 1; i <= libres; i++) qsel.add(new Option(i, i));
+    if (libres <= 0) qsel.add(new Option('—', '1'));
+    qsel.disabled = libres <= 0;
+    qsel.value = String(Math.min(antes, libres) || 1);
+    if (!size) return;
+    const h = $('#hint'); h.className = 'hint warn';
+    h.textContent = libres <= 0 ? 'Ya tienes todo el stock de esta talla en tu carrito'
+      : libres <= 3 ? `¡Últimas ${libres} unidades!` : '';
+  };
   $('#add').addEventListener('click', () => {
     const h = $('#hint');
+    const qty = +qsel.value || 1;
     if (!size) { h.textContent = 'Por favor selecciona una talla.'; h.className = 'hint'; $('#sizes').animate([{ transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'none' }], 220); return; }
     if (inCart(size) + qty > stockOf(size)) { h.textContent = 'No hay más unidades disponibles de esta talla.'; h.className = 'hint'; return; }
-    Cart.add(p.id, size, qty); h.textContent = ''; $('#buyNow').hidden = false; openDrawer(true);
+    Cart.add(p.id, size, qty); $('#buyNow').hidden = false; openDrawer(true); refresh();
   });
 })();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" integrity="sha512-7eHRwcbYkK4d9g/6tD/mhkf++eoTHwpNM9woBxtPUBWm67zeAfFC+HrdoE2GanKeocly/VxeLvIqwvCdk7qScg==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" integrity="sha512-onMTRKJBKz8M1TnqqDuGBlowlH0ohFzMXYRNebz+yOcc5TQr/zAKsthzhuv0hiyUKEiQEQXEynnXCvNTOk50dg==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
-<script src="dojo-fx.js?v=20261201a" defer></script>
+<script src="dojo-fx.js?v=20261205a" defer></script>
+<script src="player.js?v=20261205a" defer></script>
 </body>
 </html>

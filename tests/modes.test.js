@@ -143,6 +143,30 @@ test('editar un producto desde un formulario desactualizado se rechaza (no pisa 
   assert.equal((await store.get('products', 'p9')).name, 'Nombre B');
 });
 
+// En una máquina rápida los dos guardados caían en el mismo milisegundo, la marca de tiempo
+// salía idéntica y el aviso de "cambió desde que abriste el formulario" no saltaba. Aquí el
+// reloj se congela a propósito para que esa carrera ocurra siempre, no una vez de cada tantas.
+test('dos guardados en el mismo milisegundo no se pisan: la marca de tiempo siempre avanza', async () => {
+  await store.put('products', 'p10', { id: 'p10', name: 'Original', price: 5000, active: true, stock: { M: 1 }, createdAt: '2026-12-01' });
+  const save = (extra) => adm('product-save', 'dueno@test.cl', { product: { id: 'p10', name: 'Nombre', price: 5000, stock: { M: 1 }, ...extra } });
+  const RealDate = Date;
+  const PARADO = 1765000000000;
+  global.Date = class extends RealDate {
+    constructor(...a) { super(...(a.length ? a : [PARADO])); }
+    static now() { return PARADO; }
+  };
+  try {
+    let r = await save({});
+    const v1 = r.body.product.updatedAt;
+    r = await save({ name: 'Nombre B', baseUpdatedAt: v1 });
+    assert.equal(r.statusCode, 200);
+    assert.notEqual(r.body.product.updatedAt, v1);           // avanzó aunque el reloj no se movió
+    r = await save({ name: 'Nombre C', baseUpdatedAt: v1 });  // el formulario viejo sigue siendo viejo
+    assert.equal(r.statusCode, 409);
+    assert.equal((await store.get('products', 'p10')).name, 'Nombre B');
+  } finally { global.Date = RealDate; }
+});
+
 test('costos: los dueños los guardan, valores inválidos se rechazan y los extras no pueden', async () => {
   const ok = { units: 20, garments: 131800, dtf: 29971, other: 0, feePct: 3.19, ivaPct: 19, shipCharged: 3990, shipReal: 3990, price: 30000, targetPct: 50 };
   const r = await adm('costs-save', 'dueno@test.cl', ok);
