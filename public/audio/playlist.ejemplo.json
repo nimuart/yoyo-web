@@ -1,0 +1,16 @@
+[
+  {
+    "id": "deidades",
+    "titulo": "Deidades",
+    "artista": "Chuchú Bermudas",
+    "archivo": "deidades.mp3",
+    "spotify": "https://open.spotify.com/track/XXXXXXXXXXXXXXXXXXXXXX"
+  },
+  {
+    "id": "es-jugando",
+    "titulo": "Es Jugando",
+    "artista": "Chuchú Bermudas",
+    "archivo": "es-jugando.mp3",
+    "spotify": "https://open.spotify.com/track/XXXXXXXXXXXXXXXXXXXXXX"
+  }
+]

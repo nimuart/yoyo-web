@@ -20,7 +20,7 @@ const SEC_HEADERS = (() => {
 
 const PORT = process.env.PORT || 3000;
 const PUB = path.join(__dirname, 'public');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4' };
 
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
@@ -42,5 +42,26 @@ http.createServer(async (req, res) => {
   const p = path.join(PUB, url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname));
   if (!p.startsWith(PUB) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.statusCode = 404; return res.end('404'); }
   res.setHeader('Content-Type', TYPES[path.extname(p)] || 'application/octet-stream');
+  // Rangos de bytes: sin esto el navegador no puede saltar dentro de un MP3 y la barra de
+  // progreso del reproductor no responde. Vercel los sirve; aquí hay que hacerlo a mano.
+  const tam = fs.statSync(p).size;
+  res.setHeader('Accept-Ranges', 'bytes');
+  const r = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+  if (r && (r[1] || r[2])) {
+    // "bytes=-500" pide los últimos 500; "bytes=500-" pide desde el 500 hasta el final.
+    const sufijo = !r[1];
+    const ini = sufijo ? Math.max(0, tam - (+r[2] || 0)) : +r[1];
+    const fin = sufijo || !r[2] ? tam - 1 : Math.min(+r[2], tam - 1);
+    if (ini > fin || ini >= tam) {
+      res.statusCode = 416;
+      res.setHeader('Content-Range', `bytes */${tam}`);
+      return res.end();
+    }
+    res.statusCode = 206;
+    res.setHeader('Content-Range', `bytes ${ini}-${fin}/${tam}`);
+    res.setHeader('Content-Length', fin - ini + 1);
+    return fs.createReadStream(p, { start: ini, end: fin }).pipe(res);
+  }
+  res.setHeader('Content-Length', tam);
   fs.createReadStream(p).pipe(res);
 }).listen(PORT, () => console.log(`YOYO demo en http://localhost:${PORT} (${process.env.MP_ACCESS_TOKEN ? 'MercadoPago ACTIVO' : 'modo demo, sin MercadoPago'})`));

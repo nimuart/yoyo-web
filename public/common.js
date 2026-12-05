@@ -122,6 +122,8 @@
   function openDrawer(on) {
     $('#drawer').classList.toggle('on', on); $('#ov').classList.toggle('on', on);
     $('#drawer').setAttribute('aria-hidden', String(!on)); document.body.style.overflow = on ? 'hidden' : '';
+    // Marca para que lo flotante (el reproductor) se aparte mientras el carrito está abierto.
+    document.body.classList.toggle('carro-abierto', !!on);
   }
 
   function priceOf(shop, l) { const p = shop.products.find((x) => x.id === l.id); return p ? p.price * l.qty : 0; }
@@ -143,11 +145,18 @@
       <a class="btn block" href="/checkout.html">Finalizar compra</a><a class="btn ghost block" href="/carrito.html">Ver carrito</a>`;
   }
 
+  // Hasta dónde puede subir una línea: el stock de esa talla, con el techo de 10 por línea.
+  // Con el '+' apagado en el tope, nadie llega al pago con unidades que no existen.
+  const tope = (p, l) => {
+    const hay = p.stock ? p.stock[l.size] : undefined;
+    return typeof hay === 'number' ? Math.min(10, hay) : 10; // sin dato de stock, el techo por línea
+  };
+
   function lineHtml(shop, l, i, opts = {}) {
     const p = shop.products.find((x) => x.id === l.id); if (!p) return '';
     return `<div class="line"><a class="th" href="/producto.html?id=${esc(p.id)}">${tee(p)}</a>
       <div><div class="nm">${esc(p.name)}</div><div class="sub">${esc(p.category)} · Talla ${esc(l.size)}</div>
-        <div class="qty"><button data-act="dec" data-i="${i}" aria-label="Menos">−</button><span>${l.qty}</span><button data-act="inc" data-i="${i}" aria-label="Más">+</button></div>
+        <div class="qty"><button data-act="dec" data-i="${i}" aria-label="Quitar una unidad" ${l.qty <= 1 ? 'disabled title="Para sacarlo del carrito usa Eliminar"' : ''}>−</button><span>${l.qty}</span><button data-act="inc" data-i="${i}" aria-label="Agregar una unidad" ${l.qty >= tope(p, l) ? 'disabled title="No quedan más unidades de esta talla"' : ''}>+</button></div>
         <button class="rm" data-act="rm" data-i="${i}">Eliminar</button></div>
       <div class="pr">${clp(p.price * l.qty)}</div></div>`;
   }

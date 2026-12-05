@@ -1,0 +1,26 @@
+[
+  {
+    "id": "decreto",
+    "titulo": "Decreto",
+    "artista": "El Dojo",
+    "archivo": "decreto.mp3"
+  },
+  {
+    "id": "loa",
+    "titulo": "Loa",
+    "artista": "El Dojo",
+    "archivo": "loa.mp3"
+  },
+  {
+    "id": "ritual",
+    "titulo": "Ritual (ft. Baroni One Time & Akapellah)",
+    "artista": "El Dojo",
+    "archivo": "ritual.mp3"
+  },
+  {
+    "id": "la-familia",
+    "titulo": "La Familia (ft. Lil Supa', Nastykillah, Ríal Guawankó)",
+    "artista": "El Dojo",
+    "archivo": "la-familia.mp3"
+  }
+]
