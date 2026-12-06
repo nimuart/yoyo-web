@@ -170,6 +170,23 @@ token real, no suman en las ventas del Resumen.
 
 ---
 
+## 10. Renombrar el producto en el panel — [ ]
+
+La portada ya dice **Yo!Yo!Dojo Foundation Tee**, pero el nombre que ve el cliente en la
+ficha, el carrito, el checkout y los correos sale de la base de datos, no del código.
+Hay que cambiarlo una vez, a mano:
+
+1. Entra al panel: **https://tienda.elbugui.com/admin.html** (código por correo).
+2. Menú **Productos** → botón **Editar** del producto.
+3. En el campo **Nombre** reemplaza `Polera Oversize YO! YO! DOJO` por
+   **`Yo!Yo!Dojo Foundation Tee`** (tal cual, con los signos de exclamación).
+4. **Guardar**.
+
+Los pedidos ya hechos no cambian: guardan una copia del nombre con el que se compraron,
+así que el cliente sigue viendo en su correo lo mismo que compró. Eso es a propósito.
+
+---
+
 ## Resumen de variables en Vercel
 
 | Variable | De dónde sale | Estado |
