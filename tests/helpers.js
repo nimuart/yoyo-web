@@ -6,7 +6,7 @@ const path = require('path');
 // Entorno aislado: nunca usa tus claves reales ni tu carpeta /data.
 function isolate(extra = {}) {
   for (const k of ['MP_ACCESS_TOKEN', 'MP_ACCESS_TOKEN_TEST', 'MP_ACCESS_TOKEN_LIVE', 'MP_WEBHOOK_SECRET', 'MP_WEBHOOK_SECRET_TEST', 'MP_WEBHOOK_SECRET_LIVE', 'RESEND_API_KEY', 'OWNER_EMAIL', 'ADMIN_EMAILS', 'ADMIN_TOKEN', 'ADMIN_SECRET',
-    'ADMIN_TOKEN_LOGIN', 'SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'PUBLIC_BASE_URL', 'VERCEL', 'DEMO_MODE', 'BLUEX_TRACKING_URL', 'BLUEX_API_URL', 'BLUEX_API_KEY']) delete process.env[k];
+    'ADMIN_TOKEN_LOGIN', 'SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'PUBLIC_BASE_URL', 'VERCEL', 'VERCEL_ENV', 'NEWSLETTER_URL', 'DEMO_MODE', 'BLUEX_TRACKING_URL', 'BLUEX_API_URL', 'BLUEX_API_KEY']) delete process.env[k];
   process.env.STORE_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'yoyo-test-'));
   Object.assign(process.env, extra);
 }
