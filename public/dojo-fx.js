@@ -4,7 +4,6 @@
    Si GSAP no carga, o la persona prefiere menos movimiento, todo queda quieto y legible. */
 (function () {
   const WORDS = 'YO! YO! DOJO ⚡ ';
-  const BOLT = '<svg viewBox="0 0 64 128" aria-hidden="true"><path d="M40 0 4 74h24L16 128 60 46H35L48 0z"/></svg>';
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Segundos que tarda la banda en dar una vuelta completa: más alto = más lento.
   const MARQUEE_SECONDS = 120;
@@ -22,7 +21,6 @@
   /* ---------- arte de la portada ---------- */
   const stage = document.getElementById('homeStage');
   const art = stage && stage.querySelector('.home-art');
-  if (stage) stage.insertAdjacentHTML('beforeend', Array.from({ length: 4 }, (_, i) => `<i class="dojo-bolt s${i}">${BOLT}</i>`).join(''));
 
   if (reduce || !window.gsap) return;
   const gsap = window.gsap;
@@ -57,21 +55,9 @@
 
   if (!art) return;
 
-  /* rayo: aparece, parpadea y se apaga */
-  function strike(el) {
-    return gsap.timeline()
-      .set(el, { opacity: 0, transformOrigin: '50% 0%' })
-      .to(el, { opacity: 1, scaleY: '+=0.15', duration: 0.06 })
-      .to(el, { opacity: 0.25, duration: 0.05 })
-      .to(el, { opacity: 1, duration: 0.05 })
-      .to(el, { opacity: 0, duration: 0.5, ease: 'power2.out' });
-  }
-  const bolts = [...stage.querySelectorAll('.dojo-bolt')];
-
   /* entrada con rebote + flotar suave */
   const enter = () => {
     gsap.fromTo(art, { scale: 0.35, rotation: -14, opacity: 0 }, { scale: 1, rotation: 0, opacity: 1, duration: 1.4, ease: 'elastic.out(1, 0.45)' });
-    bolts.forEach((b, i) => gsap.delayedCall(0.15 + i * 0.12, () => strike(b)));
     gsap.to(art, { y: -12, rotation: 1.5, duration: 2.2, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: 1.4 });
   };
   enter();

@@ -93,7 +93,7 @@
       <a class="saltar" href="#principal">Saltar al contenido</a>
       <div class="announce">Despachamos a todo Chile</div>
       <header class="hdr"><div class="hdr-in">
-        <a class="logo" href="/" aria-label="YOYO inicio"><img src="/img/bugui-logo.png" alt="elbugui" width="410" height="410"></a>
+        <a class="logo" href="/" aria-label="YOYO inicio"><img src="/img/bugui-logo.png" alt="elbugui" width="409" height="409"></a>
         <nav class="nav"><a href="/pedido.html">Seguir pedido</a></nav>
         <div class="hdr-r"><a class="icon-btn" href="/pedido.html" aria-label="Seguir pedido">${SEARCH}</a>
           <button class="icon-btn" id="openCart" aria-label="Abrir carrito">${BAG}<span class="badge" id="cartBadge"></span></button></div>

@@ -261,21 +261,12 @@ img,svg{display:block;max-width:100%}
 #root,.pdp{position:relative;z-index:1}
 .announce,.ftr{position:relative;z-index:2}
 .dojo-marquee{display:flex;white-space:nowrap;will-change:transform}
-.dojo-bolt{position:absolute;display:block;width:56px;opacity:0;pointer-events:none}
-.dojo-bolt svg{width:100%;height:auto;display:block}
 
 .dojo-band{position:relative;z-index:1;margin-top:96px;background:#fff;overflow:hidden;border-top:1px solid var(--line)}
 .dojo-marquee{background:#111;color:#fff;padding:14px 0;font:900 clamp(18px,2.4vw,28px)/1 Inter,"Arial Black",sans-serif;letter-spacing:.02em;text-transform:uppercase}
 .dojo-marquee span{flex:none;padding-right:.6em}
 .dojo-marquee.rev{background:var(--acc)}
-.home-stage .dojo-bolt{width:70px}
-.home-stage .dojo-bolt svg{fill:var(--acc)}
-.home-stage .s0{left:2%;top:6%}.home-stage .s1{right:3%;top:2%;transform:rotate(18deg)}
-.home-stage .s2{left:7%;bottom:10%;transform:rotate(-20deg)}.home-stage .s3{right:6%;bottom:14%;transform:rotate(12deg)}
-/* En pantallas chicas el arte ocupa todo el ancho: los rayos quedarían encima, así que no se muestran. */
-@media (max-width:760px){.home-stage .dojo-bolt{display:none}}
 .dojo-band+#ftr .ftr{margin-top:0}
-@media (prefers-reduced-motion: reduce){.dojo-bolt{display:none}}
 
 /* ===== portada (index) ===== */
 /* overflow: el rebote de entrada agranda el arte un instante; sin esto aparece una barra horizontal. */
