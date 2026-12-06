@@ -156,7 +156,14 @@
       el.toggleAttribute('inert', !!on);
     }
     if (on) $('#closeCart').focus();
-    else if (abridor && document.contains(abridor)) { abridor.focus(); abridor = null; }
+    else {
+      // Si quien abrió ya no está en la página, o no era enfocable (el cajón se abrió
+      // por código y no por un toque), el foco vuelve al botón del carrito en vez de
+      // quedar suelto al principio del documento.
+      const vuelta = abridor && document.contains(abridor) && abridor !== document.body ? abridor : $('#openCart');
+      vuelta?.focus();
+      abridor = null;
+    }
   }
 
   function priceOf(shop, l) { const p = shop.products.find((x) => x.id === l.id); return p ? p.price * l.qty : 0; }
