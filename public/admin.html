@@ -401,7 +401,7 @@ async function viewCosts(m) {
       ${c.ivaMode ? row('IVA incluido en ese precio (va al SII)', '− ' + n(r.ivaDebt)) : ''}
       ${row('Costo de fabricación (polera + DTF + otros)', '− ' + n(r.unit / r.div) + sinIva)}
       ${row(`Comisión Mercado Pago (${(r.fr * 100).toFixed(2)}% con IVA, sobre ${n(r.paid)})`, '− ' + n(r.fee / r.div) + sinIva)}
-      ${row(c.freeShip ? 'Envío que pagas tú a Blue Express' : 'Envío: pagas ' + n(c.shipReal) + ', cobras ' + n(r.sc), '− ' + n(r.shipLoss / r.div) + sinIva)}
+      ${row('Envío que pagas a Blue Express' + (c.freeShip ? ' (gratis para el cliente)' : ` (el cliente aportó ${n(r.sc)})`), '− ' + n(c.shipReal / r.div) + sinIva)}
       ${row('Ganancia por polera' + (c.ivaMode ? ' (sin IVA)' : ''), n(r.net), true)}
       ${row('Margen sobre la venta', r.paid ? (r.net / (r.paid / r.div) * 100).toFixed(1) + '%' : '—', true)}
       <h2 style="margin-top:20px">Resultado total</h2>
