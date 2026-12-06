@@ -17,7 +17,7 @@
 <link rel="canonical" href="https://tienda.elbugui.com/">
 <meta property="og:url" content="https://tienda.elbugui.com/">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261206a">
+<link rel="stylesheet" href="style.css?v=20261206b">
 </head>
 <body>
 <div id="hdr"></div>
@@ -31,19 +31,19 @@
   </section>
 
   <section class="sec sec-first" id="coleccion">
-    <div class="sec-head sec-center"><p class="coll-kicker">Colección activa</p><div id="collLogo"><h2 class="coll-text">ELBUGUI × EL DOJO</h2></div></div>
+    <div class="sec-head sec-center"><p class="coll-kicker">Colección activa</p><div id="collLogo"><h2 class="coll-text">Yo!Yo!Dojo Foundation Tee</h2></div></div>
     <div id="products"><p class="empty">Cargando…</p></div>
   </section>
 </main>
 
 <div id="ftr"></div>
-<script src="common.js?v=20261206a"></script>
+<script src="common.js?v=20261206b"></script>
 <script>
 (async () => {
   const { $, esc, clp, loadShop, tee } = Y;
   let shop;
   try { shop = await loadShop(); } catch { $('#products').innerHTML = '<p class="empty">No se pudo cargar la colección.</p>'; return; }
-  if (shop.collectionImage) $('#collLogo').innerHTML = `<img class="coll-img" src="${esc(shop.collectionImage)}" alt="ELBUGUI × EL DOJO — colección activa" decoding="async">`;
+  if (shop.collectionImage) $('#collLogo').innerHTML = `<img class="coll-img" src="${esc(shop.collectionImage)}" alt="Yo!Yo!Dojo Foundation Tee — colección activa" decoding="async">`;
   const list = shop.products;
   if (!list.length) { $('#products').innerHTML = '<p class="empty">Muy pronto.</p>'; return; }
   const url = (p) => '/producto.html?id=' + encodeURIComponent(p.id);
@@ -67,7 +67,7 @@
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" integrity="sha512-7eHRwcbYkK4d9g/6tD/mhkf++eoTHwpNM9woBxtPUBWm67zeAfFC+HrdoE2GanKeocly/VxeLvIqwvCdk7qScg==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" integrity="sha512-onMTRKJBKz8M1TnqqDuGBlowlH0ohFzMXYRNebz+yOcc5TQr/zAKsthzhuv0hiyUKEiQEQXEynnXCvNTOk50dg==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
-<script src="dojo-fx.js?v=20261206a" defer></script>
-<script src="player.js?v=20261206a" defer></script>
+<script src="dojo-fx.js?v=20261206b" defer></script>
+<script src="player.js?v=20261206b" defer></script>
 </body>
 </html>

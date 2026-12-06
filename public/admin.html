@@ -438,7 +438,7 @@ async function viewSettings(m) {
       <p style="font-size:12px;color:var(--mut);margin-top:10px">El cambio se aplica en unos segundos, sin volver a publicar. Los pedidos guardan con qué modo se pagaron (los de prueba salen marcados PRUEBA). Ojo: las compras de prueba también descuentan stock; revísalo en Productos antes de pasar a real.</p>
       <div class="row"><span class="msg" id="mdmsg"></span></div></div>
     <div class="panel"><h2>Imagen de la colección activa (portada)</h2>
-      <p style="font-size:13px;color:var(--mut)">Logo "ELBUGUI × EL DOJO" que se muestra bajo el arte de la portada. Pon una URL https o una ruta como /img/coleccion.png (sube el archivo a la carpeta public/img). Vacío = se muestra el texto.</p>
+      <p style="font-size:13px;color:var(--mut)">Logo "Yo!Yo!Dojo Foundation Tee" que se muestra bajo el arte de la portada. Pon una URL https o una ruta como /img/coleccion.png (sube el archivo a la carpeta public/img). Vacío = se muestra el texto.</p>
       <div class="row"><input id="cimg" value="${esc(st.collectionImage || '')}" placeholder="/img/coleccion.png" style="flex:1"><button class="btn sm" id="cimgsave">Guardar</button><span class="msg" id="cimgmsg"></span></div></div>
     <div class="panel"><h2>Quién puede entrar al panel</h2>
       <p style="font-size:14px">Dueños (se cambian en Vercel, variable ADMIN_EMAILS): <b>${st.owners.map(esc).join(', ') || '—'}</b></p>

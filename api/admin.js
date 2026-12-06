@@ -114,7 +114,7 @@ module.exports = async (req, res) => {
         return res.status(200).json({ ok: true, mode: m });
       }
       case 'collection-image-save': {
-        // Imagen/logo de la colección activa (portada). Vacío = se muestra el texto "ELBUGUI × EL DOJO".
+        // Imagen/logo de la colección activa (portada). Vacío = se muestra el texto "Yo!Yo!Dojo Foundation Tee".
         const u = String(b.url || '').trim();
         if (u && (!/^(https:\/\/|\/img\/)/.test(u) || u.length > 500)) return res.status(400).json({ error: 'La imagen debe empezar con https:// o /img/' });
         await settings.update({ collectionImage: u }, who);

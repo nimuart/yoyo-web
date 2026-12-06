@@ -76,12 +76,12 @@
   };
   enter();
 
-  /* se inclina siguiendo el mouse y suelta rayos al hacer clic */
+  /* se inclina siguiendo el mouse; al hacer clic sólo rebota, sin rayos */
   stage.addEventListener('pointermove', (e) => {
     const r = stage.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
     gsap.to(art, { rotationY: x * 18, rotationX: -y * 14, transformPerspective: 800, duration: 0.6, ease: 'power2.out' });
   });
   stage.addEventListener('pointerleave', () => gsap.to(art, { rotationY: 0, rotationX: 0, duration: 0.8 }));
-  stage.addEventListener('click', () => { bolts.forEach((b) => strike(b)); gsap.fromTo(art, { scale: 0.92 }, { scale: 1, duration: 0.6, ease: 'elastic.out(1.2, 0.4)' }); });
+  stage.addEventListener('click', () => gsap.fromTo(art, { scale: 0.92 }, { scale: 1, duration: 0.6, ease: 'elastic.out(1.2, 0.4)' }));
 })();
