@@ -13,8 +13,9 @@
   const marquee = (rev) => `<div class="dojo-marquee${rev ? ' rev' : ''}"><span>${(WORDS + 'ELBUGUI ⚡ ').repeat(5)}</span><span>${(WORDS + 'ELBUGUI ⚡ ').repeat(5)}</span></div>`;
   const band = document.createElement('section');
   band.className = 'dojo-band';
-  band.setAttribute('aria-label', 'YO! YO! DOJO');
-  band.innerHTML = marquee(false) + marquee(true);
+  // El texto se repite 20 veces para que la cinta no tenga costuras. Es decoración:
+  // sin esto un lector de pantalla recita 499 caracteres de "YO! YO! DOJO ⚡ ELBUGUI ⚡…".
+  band.innerHTML = `<div aria-hidden="true">${marquee(false)}${marquee(true)}</div>`;
   const ftr = document.getElementById('ftr');
   if (ftr) ftr.before(band); else document.body.appendChild(band);
 
@@ -28,10 +29,31 @@
   if (window.ScrollTrigger) gsap.registerPlugin(window.ScrollTrigger);
 
   /* bandas infinitas, siempre al mismo ritmo (ya no se aceleran con el scroll) */
-  document.querySelectorAll('.dojo-marquee').forEach((row) => {
+  const cintas = [...document.querySelectorAll('.dojo-marquee')].map((row) => {
     const rev = row.classList.contains('rev');
-    gsap.fromTo(row.children, { xPercent: rev ? -100 : 0 }, { xPercent: rev ? 0 : -100, duration: MARQUEE_SECONDS, ease: 'none', repeat: -1 });
+    return gsap.fromTo(row.children, { xPercent: rev ? -100 : 0 }, { xPercent: rev ? 0 : -100, duration: MARQUEE_SECONDS, ease: 'none', repeat: -1 });
   });
+
+  // Un movimiento que arranca solo y no termina necesita poder pararse desde la propia
+  // página, no solo desde los ajustes del sistema (WCAG 2.2.2). El botón va fuera del
+  // bloque aria-hidden para que sí se anuncie.
+  if (cintas.length) {
+    const pausa = document.createElement('button');
+    pausa.type = 'button';
+    pausa.className = 'dojo-pausa';
+    let quieta = false;
+    const pintar = () => {
+      pausa.textContent = quieta ? '▶ Mover' : '❚❚ Pausar';
+      pausa.setAttribute('aria-label', quieta ? 'Mover la cinta de texto' : 'Pausar la cinta de texto');
+    };
+    pausa.addEventListener('click', () => {
+      quieta = !quieta;
+      cintas.forEach((c) => c.paused(quieta));
+      pintar();
+    });
+    pintar();
+    band.appendChild(pausa);
+  }
 
   if (!art) return;
 

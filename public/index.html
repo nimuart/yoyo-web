@@ -16,15 +16,18 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://tienda.elbugui.com/">
 <meta property="og:url" content="https://tienda.elbugui.com/">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261205a">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=20261206a">
 </head>
 <body>
 <div id="hdr"></div>
 
 <main id="root">
+  <!-- El arte es el título visual de la portada, pero un h1 tiene que existir para
+       lectores de pantalla y buscadores. Va oculto a la vista, no al oído. -->
+  <h1 class="solo-lectores">YOYO — merch oficial de YO! YO! DOJO por elbugui</h1>
   <section class="home-hero">
-    <div class="home-stage" id="homeStage"><img class="home-art" src="/img/dojo-arte.png" alt="YO! YO! DOJO" width="1180" height="495"></div>
+    <div class="home-stage" id="homeStage"><img class="home-art" src="/img/dojo-arte.png" alt="YO! YO! DOJO" width="1180" height="495" fetchpriority="high" decoding="async"></div>
   </section>
 
   <section class="sec sec-first" id="coleccion">
@@ -34,13 +37,13 @@
 </main>
 
 <div id="ftr"></div>
-<script src="common.js?v=20261205a"></script>
+<script src="common.js?v=20261206a"></script>
 <script>
 (async () => {
   const { $, esc, clp, loadShop, tee } = Y;
   let shop;
   try { shop = await loadShop(); } catch { $('#products').innerHTML = '<p class="empty">No se pudo cargar la colección.</p>'; return; }
-  if (shop.collectionImage) $('#collLogo').innerHTML = `<img class="coll-img" src="${esc(shop.collectionImage)}" alt="ELBUGUI × EL DOJO — colección activa">`;
+  if (shop.collectionImage) $('#collLogo').innerHTML = `<img class="coll-img" src="${esc(shop.collectionImage)}" alt="ELBUGUI × EL DOJO — colección activa" decoding="async">`;
   const list = shop.products;
   if (!list.length) { $('#products').innerHTML = '<p class="empty">Muy pronto.</p>'; return; }
   const url = (p) => '/producto.html?id=' + encodeURIComponent(p.id);
@@ -51,7 +54,7 @@
     // Un solo producto: tarjeta destacada.
     const p = list[0], n = left(p);
     $('#products').innerHTML = `<a class="feature" href="${url(p)}">
-      <div class="feature-img">${p.tag ? `<span class="tag">${esc(p.tag)}</span>` : ''}${tee(p)}</div>
+      <div class="feature-img">${p.tag ? `<span class="tag">${esc(p.tag)}</span>` : ''}${tee(p, 'front', false, true)}</div>
       <div class="feature-info"><span class="cat">${esc(p.category)}</span><h3>${esc(p.name)}</h3>
         <p>${esc(p.description)}</p><b class="pr">${clp(p.price)}</b>
         <span class="stock-note">${n > 0 ? `Tallas disponibles: ${esc(sizesTxt(p))}${n <= 10 ? ` · ¡Quedan ${n}!` : ''}` : 'Agotada'}</span>
@@ -64,7 +67,7 @@
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" integrity="sha512-7eHRwcbYkK4d9g/6tD/mhkf++eoTHwpNM9woBxtPUBWm67zeAfFC+HrdoE2GanKeocly/VxeLvIqwvCdk7qScg==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" integrity="sha512-onMTRKJBKz8M1TnqqDuGBlowlH0ohFzMXYRNebz+yOcc5TQr/zAKsthzhuv0hiyUKEiQEQXEynnXCvNTOk50dg==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
-<script src="dojo-fx.js?v=20261205a" defer></script>
-<script src="player.js?v=20261205a" defer></script>
+<script src="dojo-fx.js?v=20261206a" defer></script>
+<script src="player.js?v=20261206a" defer></script>
 </body>
 </html>

@@ -44,10 +44,12 @@
     return a[kind] || '';
   }
   let uid = 0;
-  function tee(p, view = 'front', bare = false) {
+  // ancha = la foto manda en la pantalla y se ve al entrar (la tarjeta de la portada):
+  // esa no se difiere, se pide con prioridad. El resto sí se difiere.
+  function tee(p, view = 'front', bare = false, ancha = false) {
     const id = 'g' + ++uid;
     const shape = SHAPES[p.category] || SHAPES['Clásica'];
-    if (p.image && view === 'front') return `<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy">`;
+    if (p.image && view === 'front') return `<img src="${esc(p.image)}" alt="${esc(p.name)}" ${ancha ? 'fetchpriority="high" decoding="async"' : 'loading="lazy"'}>`;
     const c = p.color || '#141414', ink = p.ink || '#fff';
     const chestY = p.category === 'Boxy' ? 175 : 190;
     const front = `<g transform="translate(200 ${chestY}) scale(1.35) translate(-100 -98)">${artSvg(p.art, ink)}</g>
@@ -72,7 +74,13 @@
 
   /* ---------- UI global ---------- */
   function toast(msg) {
-    let t = $('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t); }
+    let t = $('.toast');
+    if (!t) {
+      t = document.createElement('div'); t.className = 'toast';
+      // Sin esto el aviso aparece y desaparece sin que un lector de pantalla lo mencione.
+      t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite');
+      document.body.appendChild(t);
+    }
     t.textContent = msg; t.classList.add('on'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('on'), 2400);
   }
 
@@ -82,6 +90,7 @@
   function mountChrome() {
     const hdr = $('#hdr');
     if (hdr) hdr.innerHTML = `
+      <a class="saltar" href="#principal">Saltar al contenido</a>
       <div class="announce">Despachamos a todo Chile</div>
       <header class="hdr"><div class="hdr-in">
         <a class="logo" href="/" aria-label="YOYO inicio"><img src="/img/bugui-logo.png" alt="elbugui" width="410" height="410"></a>
@@ -103,9 +112,16 @@
       </div><div class="copy"><span>© 2026 YOYO · elbugui. Todos los derechos reservados.</span><span class="made">Hecho en Chile</span></div></footer>`;
 
     document.body.insertAdjacentHTML('beforeend', `<div class="ov" id="ov"></div>
-      <aside class="drawer" id="drawer" aria-label="Carrito" aria-hidden="true">
+      <aside class="drawer" id="drawer" aria-label="Carrito" aria-hidden="true" inert>
         <div class="dr-head"><h3>Tu carrito</h3><button class="icon-btn" id="closeCart" aria-label="Cerrar">✕</button></div>
         <div class="dr-body" id="drBody"></div><div class="dr-foot" id="drFoot"></div></aside>`);
+    // Destino del enlace de salto, sea cual sea el id que ya tenga esa página.
+    const principal = document.querySelector('main');
+    if (principal) { principal.setAttribute('tabindex', '-1'); if (!principal.id) principal.id = 'principal'; }
+    $('.saltar')?.addEventListener('click', (e) => {
+      if (!principal) return;
+      e.preventDefault(); principal.focus(); principal.scrollIntoView({ block: 'start' });
+    });
     $('#openCart')?.addEventListener('click', () => openDrawer(true));
     $('#closeCart').addEventListener('click', () => openDrawer(false));
     $('#ov').addEventListener('click', () => openDrawer(false));
@@ -119,17 +135,39 @@
     window.addEventListener('storage', refresh);
   }
 
+  // Quién abrió el cajón, para devolverle el foco al cerrarlo.
+  let abridor = null;
+
   function openDrawer(on) {
-    $('#drawer').classList.toggle('on', on); $('#ov').classList.toggle('on', on);
-    $('#drawer').setAttribute('aria-hidden', String(!on)); document.body.style.overflow = on ? 'hidden' : '';
+    const dr = $('#drawer');
+    if (on && !dr.classList.contains('on')) abridor = document.activeElement;
+    dr.classList.toggle('on', on); $('#ov').classList.toggle('on', on);
+    dr.setAttribute('aria-hidden', String(!on));
+    // El cajón cerrado sigue en la página (sale deslizándose, no se borra): inerte evita
+    // que el tabulador entre en un panel que nadie ve.
+    dr.toggleAttribute('inert', !on);
+    document.body.style.overflow = on ? 'hidden' : '';
     // Marca para que lo flotante (el reproductor) se aparte mientras el carrito está abierto.
     document.body.classList.toggle('carro-abierto', !!on);
+    // Con el cajón abierto, el resto de la página queda inerte. Antes el tabulador se
+    // escapaba por detrás del velo y la persona se perdía en una página que no veía.
+    for (const el of document.body.children) {
+      if (el === dr || el.id === 'ov' || el.classList.contains('toast')) continue;
+      el.toggleAttribute('inert', !!on);
+    }
+    if (on) $('#closeCart').focus();
+    else if (abridor && document.contains(abridor)) { abridor.focus(); abridor = null; }
   }
 
   function priceOf(shop, l) { const p = shop.products.find((x) => x.id === l.id); return p ? p.price * l.qty : 0; }
 
   async function refresh() {
-    const n = Cart.count(); const badge = $('#cartBadge'); if (badge) { badge.textContent = n || ''; badge.dataset.n = n; }
+    const n = Cart.count(); const badge = $('#cartBadge');
+    if (badge) {
+      badge.textContent = n || ''; badge.dataset.n = n;
+      // El número solo se ve; el botón tiene que decirlo también.
+      badge.closest('button')?.setAttribute('aria-label', n ? `Abrir carrito, ${n} ${n === 1 ? 'artículo' : 'artículos'}` : 'Abrir carrito, vacío');
+    }
     const body = $('#drBody'); if (!body) return;
     let shop; try { shop = await loadShop(); } catch { body.innerHTML = '<p class="empty">No se pudo cargar el carrito.</p>'; return; }
     // Se conserva el índice real del carrito (i): si un producto ya no está en el catálogo y se oculta,

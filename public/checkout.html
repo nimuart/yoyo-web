@@ -6,19 +6,19 @@
 <meta name="robots" content="noindex">
 <link rel="icon" href="/favicon.png?v=2" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="theme-color" content="#111111">
 <title>Finalizar compra — YOYO</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261205a">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=20261206a">
 </head>
 <body>
 <div id="hdr"></div>
-<div class="page"><h1>Finalizar compra</h1>
+<main class="page"><h1>Finalizar compra</h1>
   <form class="two" id="form" novalidate>
     <div>
       <div class="fs"><h2>Contacto</h2><div class="f c2">
-        <div class="fld full"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required></div>
+        <div class="fld full"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" spellcheck="false" autocapitalize="none" required></div>
         <div class="fld"><label for="name">Nombre y apellido</label><input id="name" name="name" autocomplete="name" required></div>
         <div class="fld"><label for="phone">Teléfono</label><input id="phone" name="phone" type="tel" autocomplete="tel" placeholder="+56 9 1234 5678" required></div>
-        <div class="fld full"><label for="rut">RUT (opcional)</label><input id="rut" name="rut" placeholder="12.345.678-9"></div>
+        <div class="fld full"><label for="rut">RUT (opcional)</label><input id="rut" name="rut" placeholder="12.345.678-9" autocomplete="off" spellcheck="false" inputmode="text"></div>
       </div></div>
 
       <div class="fs"><h2>Envío</h2><div id="ship"></div></div>
@@ -32,12 +32,12 @@
       </div></div>
 
       <div class="fs"><h2>Pago</h2>
-        <div class="opt" style="cursor:default"><input type="radio" checked disabled><div><b>Mercado Pago</b><small>Tarjeta de crédito, débito u otros medios. Serás redirigido para pagar de forma segura.</small></div></div></div>
+        <div class="opt" style="cursor:default"><div><b>Mercado Pago</b><small>Tarjeta de crédito, débito u otros medios. Serás redirigido para pagar de forma segura.</small></div></div></div>
     </div>
 
     <aside class="sum" id="sum"><h2>Tu pedido</h2><div id="mini"></div>
-      <div class="code"><input id="code" placeholder="Código de descuento" autocomplete="off"><button type="button" id="applyCode">Aplicar</button></div>
-      <div class="msg" id="codeMsg"></div><hr>
+      <div class="code"><input id="code" aria-label="Código de descuento" placeholder="Código de descuento" autocomplete="off" spellcheck="false" autocapitalize="characters"><button type="button" id="applyCode">Aplicar</button></div>
+      <div class="msg" id="codeMsg" role="status" aria-live="polite"></div><hr>
       <div class="row-s"><span>Subtotal</span><span id="sSub"></span></div>
       <div class="row-s" id="rDisc" hidden><span>Descuento</span><span id="sDisc"></span></div>
       <div class="row-s"><span>Envío</span><span id="sShip"></span></div><hr>
@@ -47,9 +47,9 @@
       <p class="terms-note">Al pagar aceptas los <a href="/terminos.html" target="_blank">Términos y condiciones</a>, la <a href="/cambios.html" target="_blank">política de cambios</a> y la <a href="/privacidad.html" target="_blank">Política de privacidad</a>.</p>
       <div class="secure">🔒 Pago seguro · Tus datos de tarjeta nunca pasan por YOYO</div></aside>
   </form>
-</div>
+</main>
 <div id="ftr"></div>
-<script src="common.js?v=20261205a"></script>
+<script src="common.js?v=20261206a"></script>
 <script>
 (async () => {
   const { $, esc, clp, Cart, loadShop, tee } = Y;
@@ -96,7 +96,14 @@
     const v = (id) => $('#' + id).value.trim();
     const ok = [need('email', /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('email'))), need('name', v('name').length > 1), need('phone', v('phone').replace(/\D/g, '').length >= 8)];
     ok.push(need('comuna', v('comuna').length > 1), need('street', v('street').length > 3));
-    if (ok.includes(false)) { err.textContent = 'Revisa los campos marcados en rojo.'; document.querySelector('.bad')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    if (ok.includes(false)) {
+      err.textContent = 'Revisa los campos marcados en rojo.';
+      // Deslizar hasta el error no basta: a quien navega con teclado hay que dejarle el cursor dentro.
+      const primero = document.querySelector('.bad input, .bad select, .bad textarea');
+      primero?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      primero?.focus({ preventScroll: true });
+      return;
+    }
     const btn = $('#pay'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Redirigiendo a Mercado Pago…';
     try {
       const r = await fetch('/api/create-checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
@@ -111,6 +118,6 @@
   });
 })();
 </script>
-<script src="player.js?v=20261205a" defer></script>
+<script src="player.js?v=20261206a" defer></script>
 </body>
 </html>

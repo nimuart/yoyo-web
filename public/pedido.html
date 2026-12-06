@@ -6,22 +6,22 @@
 <meta name="robots" content="noindex">
 <link rel="icon" href="/favicon.png?v=2" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="theme-color" content="#111111">
 <title>Seguir mi pedido — YOYO</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261205a">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=20261206a">
 </head>
 <body>
 <div id="hdr"></div>
-<div class="result" style="max-width:560px">
+<main class="result" style="max-width:560px">
   <h1>Seguir mi pedido</h1><p>Ingresa tu número de pedido y el email que usaste al comprar.</p>
   <form id="f" class="f" style="text-align:left;margin-top:20px">
-    <div class="fld"><label for="ref">Número de pedido</label><input id="ref" placeholder="YOYO-XXXXXXXX" required></div>
-    <div class="fld"><label for="email">Email</label><input id="email" type="email" required></div>
-    <button class="btn block" type="submit">Buscar pedido</button><p class="msg err" id="err"></p>
+    <div class="fld"><label for="ref">Número de pedido</label><input id="ref" placeholder="YOYO-XXXXXXXX" autocomplete="off" spellcheck="false" autocapitalize="characters" required></div>
+    <div class="fld"><label for="email">Email</label><input id="email" type="email" autocomplete="email" spellcheck="false" autocapitalize="none" required></div>
+    <button class="btn block" id="buscar" type="submit">Buscar pedido</button><p class="msg err" id="err" role="alert"></p>
   </form>
   <div id="out"></div>
-</div>
+</main>
 <div id="ftr"></div>
-<script src="common.js?v=20261205a"></script>
+<script src="common.js?v=20261206a"></script>
 <script>
 (() => {
   const { $, esc, clp } = Y;
@@ -31,6 +31,9 @@
 
   $('#f').addEventListener('submit', async (e) => {
     e.preventDefault(); $('#err').textContent = ''; $('#out').innerHTML = '';
+    // Mientras va la consulta el botón queda bloqueado: si no, dos toques seguidos
+    // disparan dos búsquedas y gana la que conteste de última.
+    const btn = $('#buscar'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Buscando…';
     try {
       const r = await fetch('/api/order?ref=' + encodeURIComponent($('#ref').value) + '&email=' + encodeURIComponent($('#email').value));
       const d = await r.json(); if (!r.ok) throw new Error(d.error);
@@ -42,10 +45,14 @@
         ${o.items.map((l) => `<div class="row-s" style="padding:3px 0"><span>${l.qty} × ${esc(l.name)} · ${esc(l.size)}</span><span>${clp(l.price * l.qty)}</span></div>`).join('')}
         <div class="row-s big" style="margin-top:10px"><span>Total</span><span>${clp(o.total)}</span></div>
         ${a.street ? `<p style="margin-top:14px;color:var(--mut);font-size:14px">Envío a: ${esc(a.street)}${a.extra ? ', ' + esc(a.extra) : ''}, ${esc(a.comuna)}, ${esc(a.region)}</p>` : ''}</div>`;
-    } catch (ex) { $('#err').textContent = ex.message || 'No se pudo buscar el pedido'; }
+    } catch (ex) {
+      $('#err').textContent = ex.message || 'No se pudo buscar el pedido. Revisa el número y el email, y vuelve a intentarlo.';
+    } finally {
+      btn.disabled = false; btn.textContent = 'Buscar pedido';
+    }
   });
 })();
 </script>
-<script src="player.js?v=20261205a" defer></script>
+<script src="player.js?v=20261206a" defer></script>
 </body>
 </html>
