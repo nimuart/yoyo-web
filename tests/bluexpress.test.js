@@ -10,7 +10,7 @@ const order = {
   ref: 'YOYO-AB12', paidAt: '2026-11-29T15:00:00.000Z', shippingMethod: 'standard', tracking: '',
   customer: { name: 'Ana "La Ninja" Pérez', email: 'ana@test.cl', phone: '+56 9 1234 5678' },
   address: { street: 'Av. Siempre Viva 123', extra: 'Depto 4', comuna: 'Ñuñoa', region: 'Metropolitana de Santiago', notes: '=HYPERLINK("malo")' },
-  items: [{ name: 'Polera Oversize YO! YO! DOJO', size: 'L', qty: 2 }],
+  items: [{ name: 'Yo!Yo!Dojo Foundation Tee', size: 'L', qty: 2 }],
 };
 
 test('sin BLUEX_TRACKING_URL no se inventa un link', () => {
@@ -27,7 +27,7 @@ test('con BLUEX_TRACKING_URL arma el link y rechaza códigos raros', () => {
 
 test('el texto de despacho trae todos los datos del destinatario', () => {
   const t = bx.shipmentText(order);
-  for (const s of ['YOYO-AB12', 'Ana "La Ninja" Pérez', '+56 9 1234 5678', 'Av. Siempre Viva 123, Depto 4', 'Ñuñoa', '2x Polera Oversize YO! YO! DOJO (L)']) assert.ok(t.includes(s), s);
+  for (const s of ['YOYO-AB12', 'Ana "La Ninja" Pérez', '+56 9 1234 5678', 'Av. Siempre Viva 123, Depto 4', 'Ñuñoa', '2x Yo!Yo!Dojo Foundation Tee (L)']) assert.ok(t.includes(s), s);
 });
 
 test('el CSV escapa comillas, separa con ; y neutraliza fórmulas de Excel', () => {
