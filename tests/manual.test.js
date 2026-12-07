@@ -60,6 +60,13 @@ test('archivar un pedido no cambia ventas ni estado y se puede deshacer', async 
   assert.equal((await run('order-archive', { refs: [o.ref, o2.ref, 'YOYO-NOEXISTE'], archived: true })).body.count, 2);
 });
 
+test('se anota el costo real del envío de un pedido y se puede borrar', async () => {
+  const o = (await run('manual-sale', { ...sale, qty: 1, deductStock: false })).body.order;
+  assert.equal((await run('order-ship-cost', { ref: o.ref, cost: '2750' })).body.order.shipCostReal, 2750);
+  assert.equal((await run('order-ship-cost', { ref: o.ref, cost: '-5' })).statusCode, 400);
+  assert.equal((await run('order-ship-cost', { ref: o.ref, cost: '' })).body.order.shipCostReal, undefined);
+});
+
 test('venta manual: un administrador que no es dueño no puede registrarla', async () => {
   await require('../lib/settings').update({ adminEmails: ['extra@test.cl'] }, 'test');
   const headers = { authorization: 'Bearer ' + auth.makeSession('extra@test.cl').token };

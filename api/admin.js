@@ -198,6 +198,19 @@ module.exports = async (req, res) => {
         const list = (await store.list('orders')).sort((a, c) => String(c.createdAt).localeCompare(String(a.createdAt)));
         return res.status(200).json({ orders: list });
       }
+      case 'order-ship-cost': {
+        // Lo que costó de verdad el envío de Blue Express de este pedido (vacío = volver al estimado).
+        const o = await store.get('orders', String(b.ref));
+        if (!o) return res.status(404).json({ error: 'Pedido no encontrado' });
+        if (b.cost === '' || b.cost == null) delete o.shipCostReal;
+        else {
+          const n = Number(b.cost);
+          if (!Number.isInteger(n) || n < 0 || n > 1e6) return res.status(400).json({ error: 'Costo de envío inválido' });
+          o.shipCostReal = n;
+        }
+        await store.put('orders', o.ref, o);
+        return res.status(200).json({ order: o });
+      }
       case 'order-archive': {
         // Solo esconde el pedido de la lista: no cambia su estado, el stock ni las ventas.
         // Uno (ref) o varios (refs) a la vez.

@@ -163,6 +163,12 @@ async function viewStats(m) {
     <div class="panel"><h2>Últimos pedidos</h2>${ordersTable(o.orders.filter((x) => !x.archived).slice(0, 10))}</div>
     ${moneyPanel(s.money)}`;
   bindOrders(m, o.orders);
+  // Costo real de Blue Express por pedido: se guarda al salir de la casilla y se recalcula la ficha.
+  m.querySelectorAll('.shipc').forEach((i) => i.onchange = async () => {
+    i.disabled = true;
+    try { await api('order-ship-cost', { ref: i.dataset.ref, cost: i.value.trim() }); const d = m.querySelector('details.panel'); const open = d && d.open; await render(); const d2 = document.querySelector('details.panel'); if (open && d2) d2.open = true; }
+    catch (e) { i.disabled = false; alert(e.message); }
+  });
   m.querySelectorAll('[data-goto]').forEach((a) => a.onclick = (e) => { e.preventDefault(); tab = a.dataset.goto; shell(); render(); });
 }
 
@@ -185,8 +191,8 @@ function moneyPanel(f) {
     <h2 style="margin-top:20px">Dónde fueron</h2>
     ${line('Región Metropolitana', count(f.rm))}${line('Otras regiones', count(f.region))}${line('Entregadas en mano', count(f.hand))}
     <h2 style="margin-top:20px">Venta por venta</h2>
-    ${f.rows.length ? `<div style="overflow-x:auto"><table><tr><th>Para</th><th>Destino</th><th>Pagó</th><th>MP</th><th>Blue Express</th><th>Queda</th></tr>${f.rows.map((r) => `<tr><td>${esc(r.name)}<br><small style="color:var(--mut)">${esc(r.ref)}${r.manual ? ' · manual' : ''}</small></td><td>${dest[r.dest]}</td><td>${r.paid ? clp(r.paid) : 'Regalo'}</td><td>${clp(r.fee)}</td><td>${clp(r.ship)}</td><td><b>${clp(r.net)}</b></td></tr>`).join('')}</table></div>` : '<p>Aún no hay ventas.</p>'}
-    <p style="font-size:12px;color:var(--mut);margin-top:10px">Estimado: comisión según la pestaña Costos; Blue Express ${clp(f.shipReal)} por envío en la RM y, en regiones, lo cobrado al cliente. No descuenta IVA ni impuestos. No incluye pedidos reembolsados ni anulados.</p></details>`;
+    ${f.rows.length ? `<div style="overflow-x:auto"><table><tr><th>Para</th><th>Destino</th><th>Pagó</th><th>MP</th><th>Blue Express</th><th>Queda</th></tr>${f.rows.map((r) => `<tr><td>${esc(r.name)}<br><small style="color:var(--mut)">${esc(r.ref)}${r.manual ? ' · manual' : ''}</small></td><td>${dest[r.dest]}</td><td>${r.paid ? clp(r.paid) : 'Regalo'}</td><td>${clp(r.fee)}</td><td style="white-space:nowrap"><input type="number" min="0" step="10" class="shipc" data-ref="${esc(r.ref)}" value="${r.shipReal ? r.ship : ''}" placeholder="${r.ship}" title="Lo que costó de verdad este envío. Vacío = estimado" style="width:86px;padding:6px 8px;${r.shipReal ? 'font-weight:700' : ''}"><br><small style="color:${r.shipReal ? 'var(--ok)' : 'var(--mut)'}">${r.shipReal ? 'real' : 'estimado'}</small></td><td><b>${clp(r.net)}</b></td></tr>`).join('')}</table></div>` : '<p>Aún no hay ventas.</p>'}
+    <p style="font-size:12px;color:var(--mut);margin-top:10px">Estimado: comisión según la pestaña Costos; Blue Express ${clp(f.shipReal)} por envío en la RM y, en regiones, lo cobrado al cliente. Para corregir un envío, escribe lo que costó en su casilla y sal de ella: se guarda solo. Vacía = vuelve al estimado.${f.shipEstimated ? ` Quedan ${f.shipEstimated} envío(s) estimado(s).` : ''} No descuenta IVA ni impuestos. No incluye pedidos reembolsados ni anulados.</p></details>`;
 }
 
 function ordersTable(list, select = false) {

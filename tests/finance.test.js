@@ -11,6 +11,12 @@ test('reparto: venta online en RM deja 28.933 tras Mercado Pago y se descuentan 
   assert.deepEqual(f.rm, { orders: 1, units: 1 });
 });
 
+test('reparto: el costo real anotado de Blue Express reemplaza al estimado', () => {
+  const f = sheet([order({ shipCostReal: 2600 }), order({ shipCostReal: 0 }), order()]);
+  assert.deepEqual(f.rows.map((r) => r.ship), [2600, 0, 3100]);
+  assert.equal(f.shipEstimated, 1);
+});
+
 test('reparto: región, entrega en mano y regalo', () => {
   const f = sheet([
     order({ total: 35990, shippingCost: 5990, address: { region: 'Biobío' } }),
